@@ -519,7 +519,7 @@ Deno.serve(async request => {
         if (geminiApiKey) {
           narrative = await generateGeminiNarrative(
             geminiApiKey,
-            Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash',
+            Deno.env.get('GEMINI_MODEL') || 'gemini-4-hydrogen',
             metrics,
           )
         } else {

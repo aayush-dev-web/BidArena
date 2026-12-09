@@ -6,6 +6,22 @@ type ProviderRanking = { team_id: string; reason: string }
 const isUuid = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 
+async function geminiError(response: Response) {
+  const body = await response.text()
+  try {
+    const parsed: unknown = JSON.parse(body)
+    if (typeof parsed === 'object' && parsed !== null && 'error' in parsed) {
+      const error = parsed.error
+      if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+        return error.message.slice(0, 500)
+      }
+    }
+  } catch {
+    return body.slice(0, 500)
+  }
+  return body.slice(0, 500) || `HTTP ${response.status}`
+}
+
 async function requestProviderReport(
   report: Record<string, unknown>,
   geminiApiKey: string | undefined,
@@ -15,8 +31,9 @@ async function requestProviderReport(
   let content: unknown
 
   if (geminiApiKey) {
-    const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    const configuredModel = Deno.env.get('GEMINI_MODEL') || 'gemini-4-hydrogen'
+    const model = configuredModel.replace(/^models\//, '')
+    const requestModel = (modelName: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiApiKey },
       body: JSON.stringify({
@@ -25,7 +42,14 @@ async function requestProviderReport(
         generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
       }),
     })
-    if (!response.ok) throw new Error(`The Gemini judgment provider returned HTTP ${response.status}.`)
+    let response = await requestModel(model)
+    if (response.status === 404 && model !== 'gemini-4-hydrogen') {
+      response = await requestModel('gemini-4-hydrogen')
+    }
+    if (!response.ok) {
+      const detail = await geminiError(response)
+      throw new Error(`Gemini judgment failed with HTTP ${response.status} for model "${model}": ${detail}`)
+    }
     const body = await response.json()
     content = body.candidates?.[0]?.content?.parts?.find((part: { text?: unknown }) => typeof part.text === 'string')?.text
   } else if (openAiApiKey) {
