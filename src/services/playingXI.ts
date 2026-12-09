@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import type { AnalysisWeight, PlayingXIData, RoomTeamVote, TeamAnalysis, XIPlayer, XISelection, XISettings, XISubmission } from '../types/playingXI'
+import type { AnalysisWeight, PlayingXIData, RoomTeamVote, RoomTeamVoteAnalysis, RoomTeamVoteLineupPlayer, TeamAnalysis, XIPlayer, XISelection, XISettings, XISubmission } from '../types/playingXI'
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured. Add the required environment variables and restart the app.')
@@ -140,6 +140,30 @@ export async function loadRoomTeamVotes(roomId: string): Promise<RoomTeamVote[]>
   const { data, error } = await client().rpc('get_room_team_votes', { p_room_id: roomId })
   if (error) throw error
   return (data ?? []) as RoomTeamVote[]
+}
+
+export async function loadRoomTeamVoteLineups(roomId: string): Promise<Record<string, RoomTeamVoteLineupPlayer[]>> {
+  const { data, error } = await client().rpc('get_room_team_vote_lineups', { p_room_id: roomId })
+  if (error) throw error
+  return Object.fromEntries((data ?? []).map((row: { team_id: string; lineup: RoomTeamVoteLineupPlayer[] | null }) => {
+    const lineup = row.lineup
+    return [row.team_id as string, lineup ?? []]
+  }))
+}
+
+export async function loadRoomTeamVoteAnalyses(roomId: string): Promise<Record<string, RoomTeamVoteAnalysis>> {
+  const { data, error } = await client()
+    .from('team_analysis')
+    .select('team_id,overall_score,analysis_data')
+    .eq('room_id', roomId)
+  if (error) throw error
+  return Object.fromEntries((data ?? []).map(row => [
+    row.team_id,
+    {
+      overall_score: Number(row.overall_score),
+      analysis_data: row.analysis_data as RoomTeamVoteAnalysis['analysis_data'],
+    },
+  ]))
 }
 
 export async function canVoteForRoomTeams(roomId: string): Promise<boolean> {

@@ -257,6 +257,39 @@ function category(
   }
 }
 
+async function generateGeminiNarrative(apiKey: string, model: string, report: Record<string, unknown>) {
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{
+          text: 'You are a cricket analyst. Explain only the supplied deterministic scores and verified statistics. Never change scores, invent statistics, claim match outcomes, or suggest players outside the supplied squad. The available data is format-level and has no verified over-by-over powerplay or death-over splits; do not claim those phase-specific skills. Return JSON with string fields overview, strengths, weaknesses, balance, suggestions and player_contributions (array of strings).',
+        }],
+      },
+      contents: [{ role: 'user', parts: [{ text: JSON.stringify(report) }] }],
+      generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
+    }),
+  })
+  if (!response.ok) throw new Error(`The Gemini explanation provider returned HTTP ${response.status}.`)
+  const body = await response.json()
+  const content = body.candidates?.[0]?.content?.parts?.find((part: { text?: unknown }) => typeof part.text === 'string')?.text
+  if (typeof content !== 'string') throw new Error('Gemini returned an invalid explanation response.')
+  const parsed = JSON.parse(content)
+  const stringValue = (value: unknown) => typeof value === 'string' ? value.slice(0, 1200) : ''
+  const listValue = (value: unknown) => Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string').slice(0, 6).map(item => item.slice(0, 500))
+    : []
+  return {
+    overview: stringValue(parsed.overview),
+    strengths: listValue(parsed.strengths),
+    weaknesses: listValue(parsed.weaknesses),
+    balance: stringValue(parsed.balance),
+    suggestions: listValue(parsed.suggestions),
+    player_contributions: listValue(parsed.player_contributions),
+  }
+}
+
 async function generateNarrative(apiKey: string, model: string, report: Record<string, unknown>) {
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -350,7 +383,7 @@ Deno.serve(async request => {
     if ((windowResult.data ?? []).some(item => item.status === 'open')
       || (room.trading_enabled && !(windowResult.data ?? []).some(item => item.status === 'closed'))
       || (pendingResult.data ?? []).length
-      || (auctionPlayersResult.data ?? []).some(item => item.status !== 'sold')
+      || (auctionPlayersResult.data ?? []).some(item => !['sold', 'unsold', 'removed'].includes(item.status))
       || auctionStateResult.data?.status !== 'completed') {
       return jsonResponse(request, { error: 'Close trading and complete all player sales before analysis' }, 409)
     }
@@ -477,10 +510,19 @@ Deno.serve(async request => {
     }
     let aiStatus = 'not_configured'
     let aiError: string | null = null
-    const apiKey = Deno.env.get('OPENAI_API_KEY')
-    if (apiKey) {
+    const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
+    const openAiApiKey = Deno.env.get('OPENAI_API_KEY')
+    if (geminiApiKey || openAiApiKey) {
       try {
-        narrative = await generateNarrative(apiKey, Deno.env.get('OPENAI_MODEL') || 'gpt-4o-mini', metrics)
+        if (geminiApiKey) {
+          narrative = await generateGeminiNarrative(
+            geminiApiKey,
+            Deno.env.get('GEMINI_MODEL') || 'gemini-4-hydrogen',
+            metrics,
+          )
+        } else {
+          narrative = await generateNarrative(openAiApiKey!, Deno.env.get('OPENAI_MODEL') || 'gpt-4o-mini', metrics)
+        }
         aiStatus = 'generated'
       } catch (error) {
         aiStatus = 'failed'

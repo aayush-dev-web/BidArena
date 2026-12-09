@@ -51,6 +51,54 @@
   gap: 7px;
 }
 
+.room-team-voting-card {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+  background: #101721;
+}
+
+.room-team-voting-card.is-my-vote {
+  border-color: #c6f36a55;
+  background: #c6f36a0a;
+}
+
+.room-team-voting-card.is-top-rated {
+  border-color: #c6f36a75;
+}
+
+.room-team-voting-leader {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #c6f36a55;
+  border-radius: 9px;
+  color: #c6f36a;
+  background: #c6f36a0c;
+}
+
+.room-team-voting-leader > span {
+  display: grid;
+  gap: 3px;
+}
+
+.room-team-voting-leader strong {
+  font-size: 11px;
+}
+
+.room-team-voting-leader small,
+.room-team-voting-pending {
+  color: #aab5c0;
+  font-size: 10px;
+}
+
+.room-team-voting-pending {
+  margin: -4px 0 10px;
+}
+
 .room-team-voting-row {
   min-width: 0;
   display: grid;
@@ -58,14 +106,6 @@
   align-items: center;
   gap: 10px;
   padding: 9px;
-  border: 1px solid #ffffff12;
-  border-radius: 10px;
-  background: #101721;
-}
-
-.room-team-voting-row.is-my-vote {
-  border-color: #c6f36a55;
-  background: #c6f36a0a;
 }
 
 .room-team-voting-logo {
@@ -91,6 +131,170 @@
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.room-team-voting-own-label {
+  display: inline-block;
+  margin-left: 7px;
+  color: #9aa8b6;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.room-team-voting-rank {
+  display: inline-block;
+  margin-left: 6px;
+  color: #c6f36a;
+  font-size: 9px;
+}
+
+.room-team-voting-scores {
+  margin: 7px 0 0 48px;
+  padding: 8px 9px;
+  border: 1px solid #ffffff0d;
+  border-radius: 8px;
+  background: #0c121a;
+}
+
+.room-team-voting-scores > strong {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #dce2e7;
+  font-size: 10px;
+}
+
+.room-team-voting-scores > strong span {
+  color: #c6f36a;
+}
+
+.room-team-voting-score-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
+  margin-top: 8px;
+}
+
+.room-team-voting-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px auto;
+  align-items: center;
+  gap: 6px;
+  color: #aab5c0;
+  font-size: 9px;
+}
+
+.room-team-voting-score > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-team-voting-score > div {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #ffffff14;
+}
+
+.room-team-voting-score > div i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #c6f36a;
+}
+
+.room-team-voting-score b {
+  color: #eef2f4;
+  font-size: 9px;
+}
+
+.room-team-voting-analysis-note {
+  margin: 8px 0 0;
+  color: #8996a3;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.room-team-voting-lineup {
+  margin: 7px 0 0 48px;
+  padding: 7px 9px;
+  border: 1px solid #ffffff0d;
+  border-radius: 8px;
+  background: #0c121a;
+}
+
+.room-team-voting-lineup > strong {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #c6f36a;
+  font-size: 10px;
+}
+
+.room-team-voting-lineup > strong span,
+.room-team-voting-lineup > p {
+  color: #8996a3;
+  font-weight: 400;
+}
+
+.room-team-voting-lineup > p {
+  margin: 5px 0 0;
+  font-size: 10px;
+}
+
+.room-team-voting-lineup ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 3px 10px;
+  max-height: 100px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-team-voting-lineup li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #dce2e7;
+  font-size: 10px;
+}
+
+.room-team-voting-position {
+  width: 15px;
+  flex: 0 0 auto;
+  color: #7f8c99;
+  text-align: right;
+}
+
+.room-team-voting-player {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-team-voting-player small {
+  margin-left: 5px;
+  color: #82909d;
+  font-size: 9px;
+}
+
+.room-team-voting-player-badges {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 3px;
+}
+
+.room-team-voting-player-badges b {
+  padding: 1px 3px;
+  border-radius: 3px;
+  color: #c6f36a;
+  background: #c6f36a16;
+  font-size: 8px;
 }
 
 .room-team-voting-count,
@@ -147,5 +351,17 @@
     grid-column: 2 / -1;
     width: 100%;
     justify-content: center;
+  }
+
+  .room-team-voting-lineup {
+    margin-left: 0;
+  }
+
+  .room-team-voting-scores {
+    margin-left: 0;
+  }
+
+  .room-team-voting-score-grid {
+    grid-template-columns: 1fr;
   }
 }
