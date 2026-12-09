@@ -6,6 +6,11 @@ export type AdminSection = 'overview' | 'users' | 'players' | 'auctions' | 'team
 
 export type AdminRecord = Record<string, unknown>
 
+export type AdminEntityOptions = {
+  users: AdminRecord[]
+  auctions: AdminRecord[]
+}
+
 export type AdminAnnouncement = {
   id: string
   title: string
@@ -63,7 +68,7 @@ export async function getAdminDashboardData(
 export async function manageAdminUser(input:
   | { action: 'create'; email: string; password: string; full_name: string }
   | { action: 'suspend'; user_id: string; duration_hours: number }
-  | { action: 'ban' | 'restore'; user_id: string },
+  | { action: 'ban' | 'restore' | 'delete'; user_id: string },
 ): Promise<void> {
   const { error } = await client().functions.invoke('admin-user-management', { body: input })
   if (!error) return
@@ -72,8 +77,80 @@ export async function manageAdminUser(input:
     if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') {
       throw new Error(body.error)
     }
+    if (error.context.status === 404) {
+      throw new Error('The admin-user-management Edge Function is not deployed. Deploy it with `supabase functions deploy admin-user-management` and try again.')
+    }
+  }
+  if (error.name === 'FunctionsFetchError' || error.name === 'FunctionsRelayError') {
+    throw new Error('Could not reach the admin-user-management Edge Function. Deploy it with `supabase functions deploy admin-user-management` and verify its Supabase secrets.')
   }
   throw error
+}
+
+export async function getAdminEntityOptions(): Promise<AdminEntityOptions> {
+  const db = client()
+  const [{ data: users, error: usersError }, { data: auctions, error: auctionsError }] = await Promise.all([
+    db.rpc('admin_dashboard_data', { p_section: 'users', p_search: '' }),
+    db.rpc('admin_dashboard_data', { p_section: 'auctions', p_search: '' }),
+  ])
+  if (usersError) throw usersError
+  if (auctionsError) throw auctionsError
+  return {
+    users: Array.isArray(users) ? users as AdminRecord[] : [],
+    auctions: Array.isArray(auctions) ? auctions as AdminRecord[] : [],
+  }
+}
+
+export async function createAdminAuction(input: {
+  roomName: string
+  hostId: string
+  format: 'T20' | 'ODI' | 'Test'
+  maxTeams: number
+  teamPurse: number
+  minSquadSize: number
+  maxSquadSize: number
+  minBasePrice: number
+  bidIncrement: number
+  countdownSeconds: number
+}): Promise<void> {
+  const { error } = await client().rpc('admin_create_auction_room', {
+    p_room_name: input.roomName,
+    p_host_id: input.hostId,
+    p_match_format: input.format,
+    p_max_teams: input.maxTeams,
+    p_team_purse: input.teamPurse,
+    p_min_squad_size: input.minSquadSize,
+    p_max_squad_size: input.maxSquadSize,
+    p_min_base_price: input.minBasePrice,
+    p_bid_increment: input.bidIncrement,
+    p_countdown_seconds: input.countdownSeconds,
+  })
+  if (error) throw error
+}
+
+export async function deleteAdminAuction(auctionId: string): Promise<void> {
+  const { error } = await client().rpc('admin_delete_auction_room', { p_room_id: auctionId })
+  if (error) throw error
+}
+
+export async function createAdminTeam(input: {
+  roomId: string
+  ownerId: string
+  teamName: string
+  logoUrl: string
+}): Promise<void> {
+  const { error } = await client().rpc('admin_create_team', {
+    p_room_id: input.roomId,
+    p_owner_id: input.ownerId,
+    p_team_name: input.teamName,
+    p_logo_url: input.logoUrl || null,
+  })
+  if (error) throw error
+}
+
+export async function deleteAdminTeam(teamId: string): Promise<void> {
+  const { error } = await client().rpc('admin_delete_team', { p_team_id: teamId })
+  if (error) throw error
 }
 
 export type AdminPlayerInput = {

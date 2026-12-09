@@ -1,20 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, Camera, Check, LogOut, Save, Shield, UserRound } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Camera, Check, Image, LogOut, Save, Shield, UserRound } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { updateProfile, uploadImage } from '../services/data'
 import { validateUsername } from '../lib/utils'
 import { Avatar } from '../components/Layout'
 import { Alert, Button, Input } from '../components/UI'
+import './Profile.css'
 
 export default function Profile() {
   const { user, profile, refreshProfile, signOut, teamIdentityAvailable } = useAuth()
   const [name, setName] = useState(profile?.full_name || '')
   const [username, setUsername] = useState(profile?.username || '')
   const [avatar, setAvatar] = useState(profile?.avatar_url || '')
+  const [heroImage, setHeroImage] = useState(profile?.hero_image_url || '')
   const [teamName, setTeamName] = useState(profile?.team_name || '')
   const [teamProfile, setTeamProfile] = useState(profile?.team_profile_url || '')
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [heroImageFile, setHeroImageFile] = useState<File | null>(null)
   const [teamFile, setTeamFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -24,9 +27,16 @@ export default function Profile() {
     setName(profile?.full_name || '')
     setUsername(profile?.username || '')
     setAvatar(profile?.avatar_url || '')
+    setHeroImage(profile?.hero_image_url || '')
     setTeamName(profile?.team_name || '')
     setTeamProfile(profile?.team_profile_url || '')
   }, [profile])
+
+  useEffect(() => {
+    return () => {
+      if (heroImage.startsWith('blob:')) URL.revokeObjectURL(heroImage)
+    }
+  }, [heroImage])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -40,18 +50,22 @@ export default function Profile() {
       }
 
       let avatarUrl = avatar || null
+      let heroImageUrl = heroImage || null
       let teamProfileUrl = teamProfile || null
       if (avatarFile) avatarUrl = await uploadImage('avatars', user.id, avatarFile)
+      if (heroImageFile) heroImageUrl = await uploadImage('avatars', user.id, heroImageFile)
       if (teamFile) teamProfileUrl = await uploadImage('team-logos', user.id, teamFile)
 
       await updateProfile(user.id, {
         full_name: name.trim(),
         username: username.trim().toLowerCase() || null,
         avatar_url: avatarUrl,
+        hero_image_url: heroImageUrl,
         ...(teamIdentityAvailable ? { team_name: teamName.trim(), team_profile_url: teamProfileUrl } : {}),
       })
       await refreshProfile()
       setAvatarFile(null)
+      setHeroImageFile(null)
       setTeamFile(null)
       setSuccess(teamIdentityAvailable ? 'Your profile and team identity have been saved.' : 'Your player profile has been saved.')
     } catch (e) {
@@ -92,6 +106,32 @@ export default function Profile() {
               </label>
             </div>
             <div><h2>{name || 'Your name'}</h2><p>{user?.email}</p></div>
+          </div>
+          <div className="dashboard-hero-photo-settings">
+            <div className="dashboard-hero-photo-preview">
+              {heroImage
+                ? <img src={heroImage} alt="Dashboard hero photo preview" />
+                : <Image size={24} aria-hidden="true" />}
+            </div>
+            <div className="dashboard-hero-photo-controls">
+              <strong>Dashboard hero photo</strong>
+              <p>This photo appears behind your greeting on the home dashboard.</p>
+              <label className="button button-secondary button-small">
+                <Camera size={14} />Choose photo
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Choose dashboard hero photo" onChange={event => {
+                  const file = event.target.files?.[0] || null
+                  event.target.value = ''
+                  if (!file) return
+                  setHeroImageFile(file)
+                  setHeroImage(URL.createObjectURL(file))
+                }} />
+              </label>
+              {heroImage && <Button type="button" className="button-small" variant="quiet" onClick={() => {
+                setHeroImageFile(null)
+                setHeroImage('')
+              }}>Remove photo</Button>}
+              <small>JPG, PNG, WebP or GIF · max 5 MB.</small>
+            </div>
           </div>
           <div className="form-stack">
             <Input label="Full name" value={name} onChange={event => setName(event.target.value)} required maxLength={80} placeholder="Your full name" />

@@ -65,6 +65,7 @@ export default function Dashboard() {
   return (
     <div className="page-stack dashboard-page dashboard-home">
       <section className="welcome-panel dashboard-hero">
+        {profile?.hero_image_url && <img className="dashboard-hero-photo" src={profile.hero_image_url} alt="" aria-hidden="true" />}
         <div className="welcome-copy">
           <span className="eyebrow"><span className="live-dot" /> YOUR ARENA</span>
           <h1>Good to see you, <span>{firstName}</span></h1>

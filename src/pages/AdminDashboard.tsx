@@ -12,9 +12,10 @@ import { useAuth } from '../context/AuthContext'
 import { readableError } from '../lib/utils'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import {
-  deleteAdminAnnouncement, deleteAdminPlayer, getAdminDashboardData, manageAdminUser,
+  createAdminAuction, createAdminTeam, deleteAdminAnnouncement, deleteAdminAuction,
+  deleteAdminPlayer, deleteAdminTeam, getAdminDashboardData, getAdminEntityOptions, manageAdminUser,
   publishAdminAnnouncement, replyToFeedback, saveAdminPlayer, type AdminPlayerInput,
-  type AdminRecord, type AdminSection,
+  type AdminEntityOptions, type AdminRecord, type AdminSection,
 } from '../services/admin'
 import './Admin.css'
 
@@ -240,7 +241,7 @@ export default function AdminDashboard() {
                 () => manageAdminUser(action === 'suspend'
                   ? { action, user_id: userId, duration_hours: durationHours }
                   : { action, user_id: userId }),
-                action === 'suspend' ? 'User suspended.' : action === 'ban' ? 'User permanently banned.' : 'User access restored.',
+                action === 'suspend' ? 'User suspended.' : action === 'ban' ? 'User permanently banned.' : action === 'delete' ? 'User deleted.' : 'User access restored.',
               )}
             />}
             {section === 'players' && <PlayerManagement
@@ -261,7 +262,25 @@ export default function AdminDashboard() {
               )}
             />}
             {['auctions', 'teams', 'audit'].includes(section) && (
-              <DataTable section={section} rows={list} search={search} loading={loading} />
+              <DataTable
+                section={section}
+                rows={list}
+                search={search}
+                loading={loading}
+                busy={busy}
+                onCreateAuction={section === 'auctions'
+                  ? input => runAdminMutation(() => createAdminAuction(input), 'Auction room created.')
+                  : undefined}
+                onCreateTeam={section === 'teams'
+                  ? input => runAdminMutation(() => createAdminTeam(input), 'Team created.')
+                  : undefined}
+                onDelete={section === 'auctions'
+                  ? id => runAdminMutation(() => deleteAdminAuction(id), 'Auction room deleted.')
+                  : section === 'teams'
+                    ? id => runAdminMutation(() => deleteAdminTeam(id), 'Team deleted.')
+                    : undefined}
+                loadOptions={getAdminEntityOptions}
+              />
             )}
             {section === 'feedback' && (
               <div className="admin-feedback-list">
@@ -395,7 +414,7 @@ function UserManagement({
   loading: boolean
   busy: boolean
   onCreate: (email: string, password: string, fullName: string) => Promise<boolean>
-  onAction: (userId: string, action: 'suspend' | 'ban' | 'restore', durationHours: number) => Promise<boolean>
+  onAction: (userId: string, action: 'suspend' | 'ban' | 'restore' | 'delete', durationHours: number) => Promise<boolean>
 }) {
   const [formOpen, setFormOpen] = useState(false)
   const [email, setEmail] = useState('')
@@ -411,16 +430,17 @@ function UserManagement({
       setFormOpen(false)
     }
   }
-  const createAction = (userId: string, action: 'suspend' | 'ban' | 'restore') => {
+  const createAction = (userId: string, action: 'suspend' | 'ban' | 'restore' | 'delete') => {
     if (action === 'ban' && !window.confirm('Permanently ban this account? The user will be unable to sign in.')) return
     if (action === 'suspend' && !window.confirm(`Suspend this account for ${durationHours} hour(s)?`)) return
+    if (action === 'delete' && !window.confirm('Permanently delete this account? Accounts with auction ownership or bidding activity cannot be deleted.')) return
     void onAction(userId, action, durationHours)
   }
 
   return <div className="admin-management-stack">
     <section className="admin-card">
       <div className="admin-card-heading">
-        <div><span className="eyebrow">ACCOUNT CONTROLS</span><h2>User management</h2><p>Create accounts, temporarily suspend access, permanently ban, or restore accounts.</p></div>
+        <div><span className="eyebrow">ACCOUNT CONTROLS</span><h2>User management</h2><p>Create accounts, suspend or ban access, restore users, and delete accounts with no auction activity.</p></div>
         <Button type="button" onClick={() => setFormOpen(value => !value)}><UserPlus size={15} />{formOpen ? 'Cancel' : 'Add user'}</Button>
       </div>
       {formOpen && <form className="admin-user-create-form" onSubmit={event => void submit(event)}>
@@ -451,6 +471,7 @@ function UserManagement({
             <td><div className="admin-row-actions">
               {!isAdmin && status === 'active' && <><button type="button" onClick={() => createAction(userId, 'suspend')} disabled={busy} aria-label={`Suspend ${display(row.email)}`}><Clock3 size={14} />Suspend</button><button type="button" className="is-danger" onClick={() => createAction(userId, 'ban')} disabled={busy} aria-label={`Ban ${display(row.email)}`}><Ban size={14} />Ban</button></>}
               {!isAdmin && status !== 'active' && <button type="button" onClick={() => createAction(userId, 'restore')} disabled={busy}><UserRoundCheck size={14} />Restore</button>}
+              {!isAdmin && <button type="button" className="is-danger" onClick={() => createAction(userId, 'delete')} disabled={busy} aria-label={`Delete ${display(row.email)}`}><Trash2 size={14} />Delete</button>}
               {isAdmin && <small>Admin protected</small>}
             </div></td>
           </tr>
@@ -644,13 +665,133 @@ function PlayerManagement({
   </div>
 }
 
-function DataTable({ section, rows, search, loading }: { section: string; rows: AdminRecord[]; search: string; loading: boolean }) {
+type AdminAuctionInput = {
+  roomName: string
+  hostId: string
+  format: 'T20' | 'ODI' | 'Test'
+  maxTeams: number
+  teamPurse: number
+  minSquadSize: number
+  maxSquadSize: number
+  minBasePrice: number
+  bidIncrement: number
+  countdownSeconds: number
+}
+
+type AdminTeamInput = { roomId: string; ownerId: string; teamName: string; logoUrl: string }
+
+function DataTable({
+  section, rows, search, loading, busy, onCreateAuction, onCreateTeam, onDelete, loadOptions,
+}: {
+  section: string
+  rows: AdminRecord[]
+  search: string
+  loading: boolean
+  busy: boolean
+  onCreateAuction?: (input: AdminAuctionInput) => Promise<boolean>
+  onCreateTeam?: (input: AdminTeamInput) => Promise<boolean>
+  onDelete?: (id: string) => Promise<boolean>
+  loadOptions: () => Promise<AdminEntityOptions>
+}) {
   const fields = columns[section] ?? []
+  const [formOpen, setFormOpen] = useState(false)
+  const [options, setOptions] = useState<AdminEntityOptions>({ users: [], auctions: [] })
+  const [optionsLoading, setOptionsLoading] = useState(false)
+  const [optionsError, setOptionsError] = useState('')
+  const [roomName, setRoomName] = useState('')
+  const [hostId, setHostId] = useState('')
+  const [format, setFormat] = useState<'T20' | 'ODI' | 'Test'>('T20')
+  const [maxTeams, setMaxTeams] = useState(10)
+  const [teamPurse, setTeamPurse] = useState(10000000)
+  const [minSquadSize, setMinSquadSize] = useState(11)
+  const [maxSquadSize, setMaxSquadSize] = useState(18)
+  const [minBasePrice, setMinBasePrice] = useState(500000)
+  const [bidIncrement, setBidIncrement] = useState(50000)
+  const [countdownSeconds, setCountdownSeconds] = useState(5)
+  const [roomId, setRoomId] = useState('')
+  const [ownerId, setOwnerId] = useState('')
+  const [teamName, setTeamName] = useState('')
+  const [logoUrl, setLogoUrl] = useState('')
+  const onToggleForm = async () => {
+    if (formOpen) {
+      setFormOpen(false)
+      setOptionsError('')
+      return
+    }
+    setFormOpen(true)
+    setOptionsLoading(true)
+    setOptionsError('')
+    try {
+      const loaded = await loadOptions()
+      setOptions(loaded)
+      setHostId(current => current || String(loaded.users[0]?.id ?? ''))
+      setOwnerId(current => current || String(loaded.users[0]?.id ?? ''))
+      setRoomId(current => current || String(loaded.auctions.find(room => room.status === 'waiting')?.id ?? ''))
+    } catch (reason) {
+      setOptionsError(readableError(reason))
+    } finally {
+      setOptionsLoading(false)
+    }
+  }
+  const submitEntity = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const saved = section === 'auctions'
+      ? await onCreateAuction?.({
+        roomName, hostId, format, maxTeams, teamPurse, minSquadSize, maxSquadSize,
+        minBasePrice, bidIncrement, countdownSeconds,
+      })
+      : await onCreateTeam?.({ roomId, ownerId, teamName, logoUrl })
+    if (saved) {
+      setFormOpen(false)
+      setRoomName('')
+      setTeamName('')
+      setLogoUrl('')
+    }
+  }
+  const removeEntity = (row: AdminRecord) => {
+    const id = String(row.id ?? '')
+    if (!id || !onDelete) return
+    const label = String(row.room_name ?? row.team_name ?? 'this record')
+    const warning = section === 'auctions'
+      ? `Delete "${label}"? Only empty waiting auctions can be removed.`
+      : `Delete "${label}"? Teams with auction or trade activity are protected.`
+    if (window.confirm(warning)) void onDelete(id)
+  }
+  const waitingAuctions = options.auctions.filter(room => room.status === 'waiting')
   return <section className="admin-card admin-table-card">
-    <div className="admin-card-heading"><div><span className="eyebrow">LIVE PLATFORM DATA</span><h2>{sectionTitles[section as AdminSection]}</h2><p>{rows.length} records{search ? ` matching “${search}”` : ' · showing latest records'}</p></div></div>
+    <div className="admin-card-heading">
+      <div><span className="eyebrow">LIVE PLATFORM DATA</span><h2>{sectionTitles[section as AdminSection]}</h2><p>{rows.length} records{search ? ` matching “${search}”` : ' · showing latest records'}</p></div>
+      {(onCreateAuction || onCreateTeam) && <Button type="button" onClick={() => void onToggleForm()} disabled={optionsLoading}><Plus size={14} />{formOpen ? 'Close form' : section === 'auctions' ? 'Add auction' : 'Add team'}</Button>}
+    </div>
+    {formOpen && <form className="admin-entity-form" onSubmit={event => void submitEntity(event)}>
+      {section === 'auctions'
+        ? <>
+          <label>Auction name<input value={roomName} onChange={event => setRoomName(event.target.value)} minLength={1} maxLength={60} required /></label>
+          <label>Host<select value={hostId} onChange={event => setHostId(event.target.value)} required><option value="">Select host</option>{options.users.map(user => <option key={String(user.id)} value={String(user.id)}>{String(user.full_name || 'User')} · {String(user.email || '')}</option>)}</select></label>
+          <label>Format<select value={format} onChange={event => setFormat(event.target.value as AdminAuctionInput['format'])}><option>T20</option><option>ODI</option><option>Test</option></select></label>
+          <label>Maximum teams<input type="number" min={2} max={32} value={maxTeams} onChange={event => setMaxTeams(Number(event.target.value))} required /></label>
+          <label>Team purse (INR)<input type="number" min={1} value={teamPurse} onChange={event => setTeamPurse(Number(event.target.value))} required /></label>
+          <label>Minimum squad size<input type="number" min={1} max={50} value={minSquadSize} onChange={event => setMinSquadSize(Number(event.target.value))} required /></label>
+          <label>Maximum squad size<input type="number" min={1} max={50} value={maxSquadSize} onChange={event => setMaxSquadSize(Number(event.target.value))} required /></label>
+          <label>Minimum base price (INR)<input type="number" min={1} value={minBasePrice} onChange={event => setMinBasePrice(Number(event.target.value))} required /></label>
+          <label>Bid increment (INR)<input type="number" min={1} value={bidIncrement} onChange={event => setBidIncrement(Number(event.target.value))} required /></label>
+          <label>Bid countdown (seconds)<input type="number" min={3} max={30} value={countdownSeconds} onChange={event => setCountdownSeconds(Number(event.target.value))} required /></label>
+          <p className="admin-form-help">The selected host is added to the room automatically. Player selection and auction start happen from the room lobby.</p>
+        </>
+        : <>
+          <label>Auction room<select value={roomId} onChange={event => setRoomId(event.target.value)} required><option value="">Select waiting room</option>{waitingAuctions.map(room => <option key={String(room.id)} value={String(room.id)}>{String(room.room_name)} · {String(room.room_code)}</option>)}</select></label>
+          <label>Team owner<select value={ownerId} onChange={event => setOwnerId(event.target.value)} required><option value="">Select owner</option>{options.users.map(user => <option key={String(user.id)} value={String(user.id)}>{String(user.full_name || 'User')} · {String(user.email || '')}</option>)}</select></label>
+          <label>Team name<input value={teamName} onChange={event => setTeamName(event.target.value)} minLength={1} maxLength={50} required /></label>
+          <label>Logo URL (optional)<input type="url" value={logoUrl} onChange={event => setLogoUrl(event.target.value)} maxLength={1000} placeholder="https://..." /></label>
+          {waitingAuctions.length === 0 && <p className="admin-form-help">Create a waiting auction room before adding a team.</p>}
+        </>}
+      {optionsError && <p className="admin-form-error" role="alert">{optionsError}</p>}
+      {optionsLoading && <p className="admin-form-help">Loading users and auction rooms…</p>}
+      <Button type="submit" loading={busy} disabled={busy || optionsLoading || (section === 'auctions' ? options.users.length === 0 : options.users.length === 0 || waitingAuctions.length === 0)}><Check size={14} />Create {section === 'auctions' ? 'auction' : 'team'}</Button>
+    </form>}
     {loading && <div className="admin-table-loading">Updating results…</div>}
-    {rows.length === 0 ? <EmptyState icon={<Search />} title="No matching records" text="Try a different search term." /> : <div className="admin-table-scroll"><table><thead><tr>{fields.map(([, label]) => <th key={label}>{label}</th>)}</tr></thead><tbody>
-      {rows.map((row, index) => <tr key={display(row.id) === '—' ? index : display(row.id)}>{fields.map(([key]) => <td key={key} title={display(row[key])}>{key.endsWith('_at') ? dateLabel(row[key]) : display(row[key])}</td>)}</tr>)}
+    {rows.length === 0 ? <EmptyState icon={<Search />} title="No matching records" text="Try a different search term." /> : <div className="admin-table-scroll"><table><thead><tr>{fields.map(([, label]) => <th key={label}>{label}</th>)}{onDelete && <th>Actions</th>}</tr></thead><tbody>
+      {rows.map((row, index) => <tr key={display(row.id) === '—' ? index : display(row.id)}>{fields.map(([key]) => <td key={key} title={display(row[key])}>{key.endsWith('_at') ? dateLabel(row[key]) : display(row[key])}</td>)}{onDelete && <td><div className="admin-row-actions"><button type="button" className="is-danger" disabled={busy} onClick={() => removeEntity(row)}><Trash2 size={14} />Delete</button></div></td>}</tr>)}
     </tbody></table></div>}
   </section>
 }

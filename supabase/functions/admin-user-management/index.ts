@@ -77,16 +77,33 @@ Deno.serve(async request => {
         return jsonResponse(request, { error: 'Invalid user identifier' }, 400)
       }
       targetId = input.user_id
-      if (targetId === user.id) return jsonResponse(request, { error: 'You cannot suspend, ban, or restore your own administrator account' }, 400)
+      if (targetId === user.id) return jsonResponse(request, { error: 'You cannot suspend, ban, delete, or restore your own administrator account' }, 400)
 
       const { data, error } = await admin.auth.admin.getUserById(targetId)
       if (error) throw error
       if (!data.user) return jsonResponse(request, { error: 'User not found' }, 404)
       if (data.user.email?.toLowerCase() === adminEmail) {
-        return jsonResponse(request, { error: 'The administrator account cannot be suspended or banned here' }, 400)
+        return jsonResponse(request, { error: 'The administrator account cannot be suspended, banned, or deleted here' }, 400)
       }
 
-      if (input.action === 'suspend') {
+      if (input.action === 'delete') {
+        const [rooms, teams, bids] = await Promise.all([
+          admin.from('auction_rooms').select('id', { count: 'exact', head: true }).eq('host_id', targetId),
+          admin.from('teams').select('id', { count: 'exact', head: true }).eq('owner_id', targetId),
+          admin.from('bids').select('id', { count: 'exact', head: true }).eq('bidder_id', targetId),
+        ])
+        const dependencyError = rooms.error ?? teams.error ?? bids.error
+        if (dependencyError) throw dependencyError
+        if ((rooms.count ?? 0) > 0 || (teams.count ?? 0) > 0 || (bids.count ?? 0) > 0) {
+          return jsonResponse(request, {
+            error: 'This account owns auction rooms or teams, or has placed bids. Transfer ownership or resolve that activity before deleting the account.',
+          }, 409)
+        }
+        const { error: deleteError } = await admin.auth.admin.deleteUser(targetId)
+        if (deleteError) throw deleteError
+        auditAction = 'user_deleted'
+        auditDetails = { email: data.user.email }
+      } else if (input.action === 'suspend') {
         const hours = input.duration_hours
         if (typeof hours !== 'number' || !suspensionHours.has(hours)) {
           return jsonResponse(request, { error: 'Choose a supported suspension duration' }, 400)

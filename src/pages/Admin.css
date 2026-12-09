@@ -580,7 +580,8 @@
 }
 
 .admin-user-create-form,
-.admin-player-form {
+.admin-player-form,
+.admin-entity-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -590,7 +591,8 @@
 }
 
 .admin-user-create-form label,
-.admin-player-form label {
+.admin-player-form label,
+.admin-entity-form label {
   display: grid;
   align-content: start;
   gap: 6px;
@@ -602,6 +604,8 @@
 .admin-user-create-form input,
 .admin-player-form input,
 .admin-player-form select,
+.admin-entity-form input,
+.admin-entity-form select,
 .admin-duration-select select {
   width: 100%;
   min-width: 0;
@@ -619,6 +623,8 @@
 .admin-user-create-form input:focus,
 .admin-player-form input:focus,
 .admin-player-form select:focus,
+.admin-entity-form input:focus,
+.admin-entity-form select:focus,
 .admin-duration-select select:focus {
   border-color: #b5fb4880;
 }
@@ -632,10 +638,22 @@
 }
 
 .admin-user-create-form > .button,
-.admin-player-form > .button {
+.admin-player-form > .button,
+.admin-entity-form > .button {
   align-self: end;
   justify-self: start;
 }
+
+.admin-entity-form .admin-form-help,
+.admin-entity-form .admin-form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.admin-entity-form .admin-form-help { color: #97a4b2; }
+.admin-entity-form .admin-form-error { color: #ff9a9a; }
 
 .admin-player-photo-field {
   grid-column: 1 / -1;
@@ -1221,6 +1239,7 @@
   .admin-stat-card strong { font-size: 17px; }
   .admin-stat-card > span { width: 30px; height: 30px; }
   .admin-card { padding: 12px; }
+  .admin-entity-form { grid-template-columns: minmax(0, 1fr); }
   .admin-health-grid,
   .admin-settings-list { grid-template-columns: minmax(0, 1fr); }
   .admin-feedback-card { padding: 12px; }
