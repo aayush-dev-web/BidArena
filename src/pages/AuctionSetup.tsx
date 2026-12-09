@@ -1,60 +1,19 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, Download, Pencil, Plus, Search, Shield, Trash2 } from 'lucide-react'
-import { Alert, Button, Input, Select } from '../components/UI'
+import { ArrowDown, ArrowLeft, ArrowUp, Download, Plus, Search, Shield, Trash2 } from 'lucide-react'
+import { Alert, Button, Select } from '../components/UI'
 import { PageLoading } from '../components/Layout'
 import { useAuth } from '../context/AuthContext'
 import { formatAuctionCurrency, readableError } from '../lib/utils'
-import { addPlayerToAuction, getAuctionSnapshot, getPopularAuctionPlayers, importPlayerCatalog, removePlayerFromAuction, reorderAuctionPlayer, saveCustomAuctionPlayer, searchAuctionCatalog, type PopularAuctionPlayer } from '../services/auction'
-import { loadBundledPlayerCatalog } from '../services/playerCatalog'
+import { addPlayerToAuction, getAuctionSnapshot, getPopularAuctionPlayers, importPlayerCatalog, removePlayerFromAuction, reorderAuctionPlayer, searchAuctionCatalog, type PopularAuctionPlayer } from '../services/auction'
+import { loadBundledPlayerCatalog, loadBundledPlayerCountries } from '../services/playerCatalog'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import { getRoomDetails } from '../services/data'
 import type { AuctionPlayer, PlayerCatalogEntry } from '../types/auction'
 import type { AuctionRoom } from '../types'
 import './Auction.css'
 
-const roles = ['Batter', 'Bowler', 'Wicketkeeper-batter', 'All-rounder']
 const specialities = ['Opener', 'Middle-order batter', 'Finisher', 'Spin bowler', 'Fast bowler', 'Medium-fast bowler', 'Wicketkeeper', 'Batting all-rounder', 'Bowling all-rounder']
-
-type CustomPlayerFields = {
-  id?: string
-  name: string
-  country: string
-  age: string
-  batting_hand: string
-  bowling_style: string
-  role: string
-  speciality: string
-  base_price: string
-  photo_url: string
-  format: 'T20' | 'ODI' | 'Test'
-  matches: string
-  batting_innings: string
-  runs: string
-  fours: string
-  sixes: string
-  highest_score: string
-  batting_average: string
-  strike_rate: string
-  centuries: string
-  half_centuries: string
-  wickets: string
-  bowling_innings: string
-  overs: string
-  bowling_average: string
-  economy_rate: string
-  best_bowling: string
-  catches: string
-  stumpings: string
-}
-
-const emptyPlayer: CustomPlayerFields = {
-  name: '', country: '', age: '', batting_hand: '', bowling_style: '', role: 'Batter',
-  speciality: 'Middle-order batter', base_price: '500000', photo_url: '', format: 'T20',
-  matches: '', batting_innings: '', runs: '', fours: '', sixes: '', highest_score: '', batting_average: '', strike_rate: '',
-  centuries: '', half_centuries: '', wickets: '', bowling_average: '', economy_rate: '', best_bowling: '',
-  bowling_innings: '', overs: '', catches: '', stumpings: '',
-}
 
 export default function AuctionSetup() {
   const { id = '' } = useParams()
@@ -68,11 +27,10 @@ export default function AuctionSetup() {
   const [error, setError] = useState('')
   const [recommendationError, setRecommendationError] = useState('')
   const [search, setSearch] = useState('')
-  const [role, setRole] = useState('')
   const [country, setCountry] = useState('')
   const [speciality, setSpeciality] = useState('')
+  const [countries, setCountries] = useState<string[]>([])
   const [importProgress, setImportProgress] = useState<{ done: number; total: number } | null>(null)
-  const [playerForm, setPlayerForm] = useState<CustomPlayerFields>(emptyPlayer)
 
   const load = useCallback(async () => {
     setError('')
@@ -102,15 +60,28 @@ export default function AuctionSetup() {
 
   useEffect(() => { void load() }, [load])
   useEffect(() => {
+    let active = true
+    void loadBundledPlayerCountries()
+      .then(items => { if (active) setCountries(items) })
+      .catch(reason => { if (active) setError(readableError(reason)) })
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
     if (!room || room.status !== 'waiting') return
     const timer = window.setTimeout(() => {
-      void searchAuctionCatalog(id, search, role, country, speciality).then(setCatalog).catch(reason => setError(readableError(reason)))
+      void searchAuctionCatalog(id, search, country, speciality).then(setCatalog).catch(reason => setError(readableError(reason)))
     }, 250)
     return () => window.clearTimeout(timer)
-  }, [id, room, search, role, country, speciality])
+  }, [id, room, search, country, speciality])
 
   const isHost = room?.host_id === user?.id
   const queued = pool.filter(player => player.status === 'queued')
+  const countryOptions = [...new Set([
+    ...countries,
+    ...catalog.map(player => player.country?.trim() ?? ''),
+    ...pool.map(player => player.player.country?.trim() ?? ''),
+    ...recommendedPlayers.map(player => player.country?.trim() ?? ''),
+  ].filter(Boolean))].sort((a, b) => a.localeCompare(b))
   const importBundled = async () => {
     setBusy(true)
     setError('')
@@ -118,7 +89,7 @@ export default function AuctionSetup() {
       const rows = await loadBundledPlayerCatalog()
       setImportProgress({ done: 0, total: rows.length })
       await importPlayerCatalog(id, rows, (done, total) => setImportProgress({ done, total }))
-      await searchAuctionCatalog(id, search, role, country, speciality).then(setCatalog)
+      await searchAuctionCatalog(id, search, country, speciality).then(setCatalog)
     } catch (reason) {
       setError(readableError(reason))
     } finally {
@@ -133,7 +104,7 @@ export default function AuctionSetup() {
     try {
       await addPlayerToAuction(id, player.id, player.base_price)
       await load()
-      await searchAuctionCatalog(id, search, role, country, speciality).then(setCatalog)
+      await searchAuctionCatalog(id, search, country, speciality).then(setCatalog)
     } catch (reason) {
       setError(readableError(reason))
     } finally {
@@ -160,7 +131,7 @@ export default function AuctionSetup() {
     try {
       await removePlayerFromAuction(id, player.id)
       await load()
-      await searchAuctionCatalog(id, search, role, country, speciality).then(setCatalog)
+      await searchAuctionCatalog(id, search, country, speciality).then(setCatalog)
     } catch (reason) {
       setError(readableError(reason))
     } finally {
@@ -179,99 +150,6 @@ export default function AuctionSetup() {
     } finally {
       setBusy(false)
     }
-  }
-
-  const savePlayer = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setBusy(true)
-    setError('')
-    try {
-      const value = (key: keyof CustomPlayerFields) => playerForm[key]?.trim() ?? ''
-      const optionalNumber = (key: keyof CustomPlayerFields) => value(key) ? Number(value(key)) : null
-      const player = {
-        ...(playerForm.id ? { id: playerForm.id } : {}),
-        name: value('name'),
-        country: value('country'),
-        age: value('age'),
-        batting_hand: value('batting_hand'),
-        bowling_style: value('bowling_style'),
-        role: value('role'),
-        speciality: value('speciality'),
-        base_price: value('base_price'),
-        photo_url: value('photo_url'),
-      }
-      const stats = {
-        [playerForm.format]: {
-          matches: optionalNumber('matches'),
-          batting_innings: optionalNumber('batting_innings'),
-          highest_score: value('highest_score') || null,
-          batting: {
-            runs: optionalNumber('runs'),
-            fours: optionalNumber('fours'),
-            sixes: optionalNumber('sixes'),
-            average: optionalNumber('batting_average'),
-            strike_rate: optionalNumber('strike_rate'),
-            hundreds: optionalNumber('centuries'),
-            fifties: optionalNumber('half_centuries'),
-          },
-          bowling: {
-            wickets: optionalNumber('wickets'),
-            average: optionalNumber('bowling_average'),
-            economy: optionalNumber('economy_rate'),
-            best: value('best_bowling') || null,
-          },
-          bowling_innings: optionalNumber('bowling_innings'),
-          overs: optionalNumber('overs'),
-          catches: optionalNumber('catches'),
-          stumpings: optionalNumber('stumpings'),
-        },
-      }
-      await saveCustomAuctionPlayer(id, player, stats)
-      setPlayerForm(emptyPlayer)
-      await load()
-      await searchAuctionCatalog(id, search, role, country, speciality).then(setCatalog)
-    } catch (reason) {
-      setError(readableError(reason))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const editPlayer = (player: PlayerCatalogEntry) => {
-    const stats = player.player_format_stats[0]
-    setPlayerForm({
-      ...emptyPlayer,
-      id: player.id,
-      name: player.name,
-      country: player.country ?? '',
-      age: player.age?.toString() ?? '',
-      batting_hand: player.batting_hand ?? '',
-      bowling_style: player.bowling_style ?? '',
-      role: player.role,
-      speciality: player.speciality ?? 'Middle-order batter',
-      base_price: player.base_price.toString(),
-      photo_url: player.photo_url ?? '',
-      format: stats?.format ?? 'T20',
-      matches: stats?.matches?.toString() ?? '',
-      batting_innings: stats?.batting_innings?.toString() ?? '',
-      runs: stats?.runs?.toString() ?? '',
-      fours: stats?.fours?.toString() ?? '',
-      sixes: stats?.sixes?.toString() ?? '',
-      highest_score: stats?.highest_score ?? '',
-      batting_average: stats?.batting_average?.toString() ?? '',
-      strike_rate: stats?.strike_rate?.toString() ?? '',
-      centuries: stats?.centuries?.toString() ?? '',
-      half_centuries: stats?.half_centuries?.toString() ?? '',
-      wickets: stats?.wickets?.toString() ?? '',
-      bowling_innings: stats?.bowling_innings?.toString() ?? '',
-      overs: stats?.overs?.toString() ?? '',
-      bowling_average: stats?.bowling_average?.toString() ?? '',
-      economy_rate: stats?.economy_rate?.toString() ?? '',
-      best_bowling: stats?.best_bowling ?? '',
-      catches: stats?.catches?.toString() ?? '',
-      stumpings: stats?.stumpings?.toString() ?? '',
-    })
-    document.querySelector('.auction-custom-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   if (loading) return <PageLoading label="Loading the auction player pool..." />
@@ -294,7 +172,7 @@ export default function AuctionSetup() {
       <section className="panel auction-pool-panel">
         <div className="panel-heading"><div><span className="eyebrow">AUCTION ORDER</span><h2>Selected players <span className="count-badge">{queued.length}</span></h2></div></div>
         {queued.length === 0
-          ? <div className="compact-empty"><strong>Your auction list is empty</strong><p>Import the bundled catalog or add a player, then select players below.</p></div>
+          ? <div className="compact-empty"><strong>Your auction list is empty</strong><p>Import the bundled catalog, then select players below.</p></div>
           : <ol className="auction-player-list">
               {queued.map((player, index) => (
                 <li className="auction-player-row" key={player.id}>
@@ -329,9 +207,11 @@ export default function AuctionSetup() {
         <div className="panel-heading"><div><span className="eyebrow">PLAYER CATALOG</span><h2>Find players</h2></div></div>
         <div className="auction-catalog-filters">
           <label className="auction-search"><Search size={16} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by full name" aria-label="Search players" /></label>
-          <Select label="Role" value={role} onChange={event => setRole(event.target.value)}><option value="">All roles</option>{roles.map(item => <option key={item}>{item}</option>)}</Select>
           <Select label="Speciality" value={speciality} onChange={event => setSpeciality(event.target.value)}><option value="">All specialities</option>{specialities.map(item => <option key={item}>{item}</option>)}</Select>
-          <Input label="Country" value={country} onChange={event => setCountry(event.target.value)} placeholder="Filter by country" />
+          <Select label="Country" value={country} onChange={event => setCountry(event.target.value)}>
+            <option value="">All countries</option>
+            {countryOptions.map(item => <option key={item} value={item}>{item}</option>)}
+          </Select>
         </div>
         <div className="auction-catalog-list">
           {catalog.length === 0
@@ -341,7 +221,6 @@ export default function AuctionSetup() {
                 <div className="auction-player-main"><strong>{player.name}</strong><small>{player.country || 'Country not set'} · {player.role}{player.speciality ? ` · ${player.speciality}` : ''}</small></div>
                 <strong className="auction-price">{formatAuctionCurrency(player.base_price)}</strong>
                 <div className="auction-catalog-actions">
-                  {player.created_by === user?.id && <Button className="button-small" variant="secondary" disabled={busy} onClick={() => editPlayer(player)}><Pencil size={14} />Edit</Button>}
                   <Button className="button-small" variant={player.inPool ? 'secondary' : 'primary'} disabled={busy || player.inPool} onClick={() => void addPlayer(player)}>
                     <Plus size={14} />{player.inPool ? 'Added' : 'Add'}
                   </Button>
@@ -350,45 +229,6 @@ export default function AuctionSetup() {
             ))}
         </div>
       </section>
-      <details className="panel auction-custom-panel">
-        <summary>{playerForm.id ? 'Edit your custom player' : 'Add a custom player'}</summary>
-        <form className="auction-custom-form" onSubmit={event => void savePlayer(event)}>
-          <div className="auction-custom-grid">
-            <Input label="Player name" required maxLength={120} value={playerForm.name} onChange={event => setPlayerForm({ ...playerForm, name: event.target.value })} />
-            <Input label="Country" value={playerForm.country} onChange={event => setPlayerForm({ ...playerForm, country: event.target.value })} />
-            <Input label="Age" type="number" min="1" max="100" value={playerForm.age} onChange={event => setPlayerForm({ ...playerForm, age: event.target.value })} />
-            <Input label="Base price (INR)" type="number" min="1" value={playerForm.base_price} onChange={event => setPlayerForm({ ...playerForm, base_price: event.target.value })} required />
-            <Select label="Player role" value={playerForm.role} onChange={event => setPlayerForm({ ...playerForm, role: event.target.value })}>{roles.map(item => <option key={item}>{item}</option>)}</Select>
-            <Select label="Speciality" value={playerForm.speciality} onChange={event => setPlayerForm({ ...playerForm, speciality: event.target.value })}>{specialities.map(item => <option key={item}>{item}</option>)}</Select>
-            <Input label="Batting hand" value={playerForm.batting_hand} onChange={event => setPlayerForm({ ...playerForm, batting_hand: event.target.value })} />
-            <Input label="Bowling style" value={playerForm.bowling_style} onChange={event => setPlayerForm({ ...playerForm, bowling_style: event.target.value })} />
-            <Input label="Portrait URL" type="url" value={playerForm.photo_url} onChange={event => setPlayerForm({ ...playerForm, photo_url: event.target.value })} />
-            <Select label="Statistics format" value={playerForm.format} onChange={event => setPlayerForm({ ...playerForm, format: event.target.value as CustomPlayerFields['format'] })}><option>T20</option><option>ODI</option><option>Test</option></Select>
-            <Input label="Matches" type="number" min="0" value={playerForm.matches} onChange={event => setPlayerForm({ ...playerForm, matches: event.target.value })} />
-            <Input label="Batting innings" type="number" min="0" value={playerForm.batting_innings} onChange={event => setPlayerForm({ ...playerForm, batting_innings: event.target.value })} />
-            <Input label="Runs" type="number" min="0" value={playerForm.runs} onChange={event => setPlayerForm({ ...playerForm, runs: event.target.value })} />
-            <Input label="Fours" type="number" min="0" value={playerForm.fours} onChange={event => setPlayerForm({ ...playerForm, fours: event.target.value })} />
-            <Input label="Sixes" type="number" min="0" value={playerForm.sixes} onChange={event => setPlayerForm({ ...playerForm, sixes: event.target.value })} />
-            <Input label="Highest score" value={playerForm.highest_score} onChange={event => setPlayerForm({ ...playerForm, highest_score: event.target.value })} />
-            <Input label="Batting average" type="number" min="0" step="0.01" value={playerForm.batting_average} onChange={event => setPlayerForm({ ...playerForm, batting_average: event.target.value })} />
-            <Input label="Strike rate" type="number" min="0" step="0.01" value={playerForm.strike_rate} onChange={event => setPlayerForm({ ...playerForm, strike_rate: event.target.value })} />
-            <Input label="Centuries" type="number" min="0" value={playerForm.centuries} onChange={event => setPlayerForm({ ...playerForm, centuries: event.target.value })} />
-            <Input label="Half-centuries" type="number" min="0" value={playerForm.half_centuries} onChange={event => setPlayerForm({ ...playerForm, half_centuries: event.target.value })} />
-            <Input label="Wickets" type="number" min="0" value={playerForm.wickets} onChange={event => setPlayerForm({ ...playerForm, wickets: event.target.value })} />
-            <Input label="Bowling innings" type="number" min="0" value={playerForm.bowling_innings} onChange={event => setPlayerForm({ ...playerForm, bowling_innings: event.target.value })} />
-            <Input label="Overs" type="number" min="0" step="0.1" value={playerForm.overs} onChange={event => setPlayerForm({ ...playerForm, overs: event.target.value })} />
-            <Input label="Bowling average" type="number" min="0" step="0.01" value={playerForm.bowling_average} onChange={event => setPlayerForm({ ...playerForm, bowling_average: event.target.value })} />
-            <Input label="Economy rate" type="number" min="0" step="0.01" value={playerForm.economy_rate} onChange={event => setPlayerForm({ ...playerForm, economy_rate: event.target.value })} />
-            <Input label="Best bowling" value={playerForm.best_bowling} onChange={event => setPlayerForm({ ...playerForm, best_bowling: event.target.value })} />
-            <Input label="Catches" type="number" min="0" value={playerForm.catches} onChange={event => setPlayerForm({ ...playerForm, catches: event.target.value })} />
-            <Input label="Stumpings" type="number" min="0" value={playerForm.stumpings} onChange={event => setPlayerForm({ ...playerForm, stumpings: event.target.value })} />
-          </div>
-          <div className="auction-custom-actions">
-            <Button type="submit" loading={busy}><Plus size={15} />{playerForm.id ? 'Save player changes' : 'Save player and add to pool'}</Button>
-            {playerForm.id && <Button type="button" variant="secondary" onClick={() => setPlayerForm(emptyPlayer)}>Cancel edit</Button>}
-          </div>
-        </form>
-      </details>
     </div>
   )
 }

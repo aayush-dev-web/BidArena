@@ -99,3 +99,11 @@ export async function loadBundledPlayerCatalog(): Promise<PlayerImportRow[]> {
     }]
   })
 }
+
+export async function loadBundledPlayerCountries(): Promise<string[]> {
+  const response = await fetch('/data/cricket-players.csv')
+  if (!response.ok) throw new Error(`Unable to load the bundled player countries (${response.status}).`)
+  const rows = parseCsv(await response.text())
+  return [...new Set(rows.map(row => row.country?.trim()).filter((country): country is string => Boolean(country)))]
+    .sort((a, b) => a.localeCompare(b))
+}

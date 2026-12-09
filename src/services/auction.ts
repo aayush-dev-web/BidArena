@@ -121,11 +121,10 @@ export async function getAuctionSnapshot(roomId: string): Promise<AuctionSnapsho
   }
 }
 
-export async function searchAuctionCatalog(roomId: string, search: string, role: string, country: string, speciality: string): Promise<PlayerCatalogEntry[]> {
+export async function searchAuctionCatalog(roomId: string, search: string, country: string, speciality: string): Promise<PlayerCatalogEntry[]> {
   const db = client()
   let query = db.from('players').select('*, player_format_stats(*)').eq('is_active', true).order('name').limit(80)
   if (search.trim()) query = query.ilike('name', `%${search.trim()}%`)
-  if (role) query = query.eq('role', role)
   if (country) query = query.eq('country', country)
   if (speciality) query = query.eq('speciality', speciality)
   const [{ data, error }, { data: pool, error: poolError }] = await Promise.all([
