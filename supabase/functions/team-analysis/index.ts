@@ -502,7 +502,7 @@ Deno.serve(async request => {
       })),
     }
     let narrative: Record<string, unknown> = {
-      judgment: `Statistical rating: ${overall}/100 for the submitted ${format} Playing XI. AI judgment is unavailable until an AI provider is configured.`,
+      judgment: `Statistical rating: ${overall}/100 for the submitted ${format} Playing XI. This rating is calculated from player statistics and is not an AI judgment.`,
       overview: `${team.team_name} has a deterministic ${format} squad rating of ${overall}/100 based on its submitted Playing XI.`,
       strengths: categoryNames.filter(key => categories[key].score >= 70).map(key => `${key.replaceAll('_', ' ')} is rated ${categories[key].score}/100.`),
       weaknesses: categoryNames.filter(key => categories[key].score < 45).map(key => `${key.replaceAll('_', ' ')} is rated ${categories[key].score}/100.`),
