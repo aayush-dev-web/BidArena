@@ -13,7 +13,7 @@ import { readableError } from '../lib/utils'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import {
   createAdminAuction, createAdminTeam, deleteAdminAnnouncement, deleteAdminAuction,
-  archiveAdminPlayer, deleteAdminTeam, getAdminDashboardData, getAdminEntityOptions, manageAdminUser,
+  archiveAdminPlayer, deleteAdminPlayer, deleteAdminTeam, getAdminDashboardData, getAdminEntityOptions, manageAdminUser,
   publishAdminAnnouncement, replyToFeedback, saveAdminPlayer, type AdminPlayerInput,
   restoreAdminPlayer, type AdminEntityOptions, type AdminRecord, type AdminSection,
 } from '../services/admin'
@@ -260,6 +260,10 @@ export default function AdminDashboard() {
                 () => archiveAdminPlayer(playerId),
                 'Player archived and removed from future auctions.',
               )}
+              onDelete={(playerId, photoUrl) => runAdminMutation(
+                () => deleteAdminPlayer(playerId, photoUrl),
+                'Player and all linked auction, trade, and Playing XI history permanently deleted.',
+              )}
               onRestore={playerId => runAdminMutation(
                 () => restoreAdminPlayer(playerId),
                 'Player restored to the active catalog.',
@@ -501,7 +505,7 @@ type PlayerDraft = {
 const emptyPlayerDraft: PlayerDraft = { name: '', country: '', age: '', battingHand: '', bowlingStyle: '', role: 'Batter', speciality: '', basePrice: '500000', photoUrl: '', photoFile: null }
 
 function PlayerManagement({
-  rows, total, page, pageSize, onPageChange, loading, busy, onSave, onArchive, onRestore,
+  rows, total, page, pageSize, onPageChange, loading, busy, onSave, onArchive, onDelete, onRestore,
 }: {
   rows: AdminRecord[]
   total: number
@@ -512,6 +516,7 @@ function PlayerManagement({
   busy: boolean
   onSave: (playerId: string | null, player: AdminPlayerInput) => Promise<boolean>
   onArchive: (playerId: string) => Promise<boolean>
+  onDelete: (playerId: string, photoUrl: string) => Promise<boolean>
   onRestore: (playerId: string) => Promise<boolean>
 }) {
   const [draft, setDraft] = useState<PlayerDraft>(emptyPlayerDraft)
@@ -618,7 +623,7 @@ function PlayerManagement({
 
   return <div className="admin-management-stack">
     <section className="admin-card">
-      <div className="admin-card-heading"><div><span className="eyebrow">PLAYER CATALOG</span><h2>Player management</h2><p>Add or edit player profiles. Archive players to remove them from future auctions while preserving auction and team history.</p></div>
+      <div className="admin-card-heading"><div><span className="eyebrow">PLAYER CATALOG</span><h2>Player management</h2><p>Archive to preserve history, or permanently delete a player and all linked auction, trade, and Playing XI records.</p></div>
         <Button type="button" onClick={() => {
           if (formOpen) {
             revokePreview()
@@ -658,7 +663,11 @@ function PlayerManagement({
           <td><span className={`admin-status-pill is-${isActive ? 'active' : 'archived'}`}>{isActive ? 'Active' : 'Archived'}</span></td>
           <td><div className="admin-row-actions"><button type="button" onClick={() => startEdit(row)} disabled={busy}><Pencil size={14} />Edit</button>{isActive
             ? <button type="button" className="is-danger" onClick={() => { if (window.confirm(`Archive ${display(row.name)}? This removes the player from future auctions while preserving all existing history.`)) void onArchive(String(row.id)) }} disabled={busy}><Trash2 size={14} />Archive</button>
-            : <button type="button" onClick={() => void onRestore(String(row.id))} disabled={busy}><UserRoundCheck size={14} />Restore</button>}</div></td>
+            : <button type="button" onClick={() => void onRestore(String(row.id))} disabled={busy}><UserRoundCheck size={14} />Restore</button>}
+            <button type="button" className="is-danger" onClick={() => {
+              const confirmation = window.prompt(`Permanently delete ${display(row.name)} and ALL linked auction, trade, and Playing XI history?\n\nThis cannot be undone. Type DELETE to confirm.`)
+              if (confirmation === 'DELETE') void onDelete(String(row.id), String(row.photo_url ?? ''))
+            }} disabled={busy}><Trash2 size={14} />Delete permanently</button></div></td>
         </tr>})}
       </tbody></table></div>}
       {total > pageSize && <nav className="admin-player-pagination" aria-label="Player result pages">
@@ -758,8 +767,8 @@ function DataTable({
     if (!id || !onDelete) return
     const label = String(row.room_name ?? row.team_name ?? 'this record')
     const warning = section === 'auctions'
-      ? `Delete "${label}"? Only empty waiting auctions can be removed.`
-      : `Delete "${label}"? Teams with auction or trade activity are protected.`
+      ? `Permanently delete auction "${label}" and ALL teams, players, bids, purchases, trades, messages, votes, and analysis in this room? This cannot be undone.`
+      : `Permanently delete team "${label}" and all linked bids, purchases, trades, Playing XI data, and team messages? Sold players in the live room return to unsold. This cannot be undone.`
     if (window.confirm(warning)) void onDelete(id)
   }
   const waitingAuctions = options.auctions.filter(room => room.status === 'waiting')

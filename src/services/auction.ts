@@ -226,7 +226,7 @@ export async function placeAuctionBid(
     p_team_id: teamId,
     p_request_id: requestId,
     p_custom_amount: customAmount,
-  })
+  }).abortSignal(AbortSignal.timeout(12000))
   if (error) throw error
 }
 

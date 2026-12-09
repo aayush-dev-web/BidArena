@@ -72,6 +72,9 @@ export default function LiveAuction() {
   const [teamPanelOpen, setTeamPanelOpen] = useState(isDesktopByDefault)
   const settlingKey = useRef('')
   const refreshVersion = useRef(0)
+  const realtimeRefreshTimeout = useRef<number | null>(null)
+  const pendingBidRequest = useRef<{ playerId: string; teamId: string; customAmount: number | null; requestId: string } | null>(null)
+  const bidInProgress = useRef(false)
   const audioContext = useRef<AudioContext | null>(null)
   const soldAudioGain = useRef<GainNode | null>(null)
   const audioEnabledRef = useRef(false)
@@ -105,6 +108,14 @@ export default function LiveAuction() {
     }
   }, [id])
 
+  const scheduleRealtimeRefresh = useCallback(() => {
+    if (realtimeRefreshTimeout.current !== null) window.clearTimeout(realtimeRefreshTimeout.current)
+    realtimeRefreshTimeout.current = window.setTimeout(() => {
+      realtimeRefreshTimeout.current = null
+      void refresh()
+    }, 120)
+  }, [refresh])
+
   useEffect(() => { void refresh() }, [refresh])
   useEffect(() => {
     let active = true
@@ -130,27 +141,28 @@ export default function LiveAuction() {
   useEffect(() => {
     if (!supabase || !id) return
     const channel = supabase.channel(`live-auction-${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_state', filter: `room_id=eq.${id}` }, () => void refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_players', filter: `room_id=eq.${id}` }, () => void refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bids', filter: `room_id=eq.${id}` }, () => void refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_team_budgets', filter: `room_id=eq.${id}` }, () => void refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_purchases', filter: `room_id=eq.${id}` }, () => void refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: `room_id=eq.${id}` }, () => void refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_participants', filter: `room_id=eq.${id}` }, () => void refresh())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_rooms', filter: `id=eq.${id}` }, () => void refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_state', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_players', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bids', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_team_budgets', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_purchases', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_participants', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_rooms', filter: `id=eq.${id}` }, scheduleRealtimeRefresh)
       .subscribe(status => {
         setConnected(status === 'SUBSCRIBED')
-        if (status === 'SUBSCRIBED') void refresh()
+        if (status === 'SUBSCRIBED') scheduleRealtimeRefresh()
       })
     const interval = window.setInterval(() => void refresh(), 12000)
     const onFocus = () => void refresh()
     window.addEventListener('focus', onFocus)
     return () => {
       window.clearInterval(interval)
+      if (realtimeRefreshTimeout.current !== null) window.clearTimeout(realtimeRefreshTimeout.current)
       window.removeEventListener('focus', onFocus)
       void supabase?.removeChannel(channel)
     }
-  }, [id, refresh])
+  }, [id, refresh, scheduleRealtimeRefresh])
   useEffect(() => {
     const interval = window.setInterval(() => setClock(Date.now()), 250)
     return () => window.clearInterval(interval)
@@ -531,16 +543,26 @@ export default function LiveAuction() {
 
   const bid = async () => {
     if (!myTeam || expectedBid === null || bidAmount === null || !customBidIsValid || myTeamCannotBidForCurrent) return
+    if (bidInProgress.current || !current) return
+    bidInProgress.current = true
+    const pending = pendingBidRequest.current
+    const request = pending
+      && pending.playerId === current.id
+      && pending.teamId === myTeam.id
+      && pending.customAmount === parsedCustomBid
+      ? pending
+      : { playerId: current.id, teamId: myTeam.id, customAmount: parsedCustomBid, requestId: crypto.randomUUID() }
+    pendingBidRequest.current = request
     setBusy(true)
     setError('')
     setBidFeedback(null)
     try {
-      await placeAuctionBid(id, myTeam.id, crypto.randomUUID(), parsedCustomBid)
+      await placeAuctionBid(id, myTeam.id, request.requestId, parsedCustomBid)
+      pendingBidRequest.current = null
       setCustomBid('')
-      await refresh()
+      void refresh()
     } catch (reason) {
       const message = readableError(reason)
-      await refresh()
       setBidFeedback({
         playerId: current?.id ?? '',
         message: /does not have enough budget/i.test(message)
@@ -549,7 +571,9 @@ export default function LiveAuction() {
             ? 'Your team needs to keep enough purse to fill the minimum squad size.'
             : message,
       })
+      void refresh()
     } finally {
+      bidInProgress.current = false
       setBusy(false)
     }
   }
@@ -568,7 +592,7 @@ export default function LiveAuction() {
       </div>
       {error && <Alert>{error}<button className="text-button" onClick={() => void refresh()}>Retry</button></Alert>}
       {gradeError && <Alert tone="info">A+ player highlighting is unavailable: {gradeError}</Alert>}
-      {!connected && snapshot && <Alert tone="info">You are offline or reconnecting. The displayed auction data may be out of date; bidding is disabled until the server connection is restored.</Alert>}
+      {!connected && snapshot && <Alert tone="info">Live updates are reconnecting, so displayed data may be briefly out of date. Bids are still checked by the server. <button type="button" className="text-button" onClick={() => void refresh()}>Refresh auction data</button></Alert>}
       <div className="live-auction-grid">
         <main className="live-auction-main">
           <section className="panel auction-live-panel">
@@ -635,7 +659,7 @@ export default function LiveAuction() {
                             />
                           </label>
                           {!customBidIsValid && <small className="auction-custom-bid-error" role="alert">Use the current minimum or a higher amount in {formatAuctionCurrency(room.bid_increment)} increments.</small>}
-                          <Button className="auction-bid-button" loading={busy} disabled={!connected || countdown === null || countdown === 0 || !bidAmount || !customBidIsValid || state.highest_bid_team_id === myTeam.id || Boolean(bidBudgetMessage)} onClick={() => void bid()}>
+                          <Button className="auction-bid-button" loading={busy} disabled={countdown === null || countdown === 0 || !bidAmount || !customBidIsValid || state.highest_bid_team_id === myTeam.id || cannotAffordBid || cannotMaintainSquadReserve} onClick={() => void bid()}>
                         <Zap size={16} />{state.highest_bid_team_id === myTeam.id
                           ? 'Your team is leading'
                           : <span className="auction-bid-button-prices">

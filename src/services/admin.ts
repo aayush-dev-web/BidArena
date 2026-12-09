@@ -234,8 +234,21 @@ export async function saveAdminPlayer(playerId: string | null, player: AdminPlay
 }
 
 export async function archiveAdminPlayer(playerId: string): Promise<void> {
-  const { error } = await client().rpc('admin_delete_player', { p_player_id: playerId })
+  const { error } = await client().rpc('admin_archive_player', { p_player_id: playerId })
   if (error) throw error
+}
+
+export async function deleteAdminPlayer(playerId: string, photoUrl: string): Promise<void> {
+  const db = client()
+  const { error } = await db.rpc('admin_delete_player', { p_player_id: playerId })
+  if (error) throw error
+
+  const photoPath = playerPhotoStoragePath(photoUrl)
+  if (!photoPath) return
+  const { error: cleanupError } = await db.storage.from('player-photos').remove([photoPath])
+  if (cleanupError) {
+    console.error('Player and auction history were deleted, but the stored photo could not be removed:', cleanupError)
+  }
 }
 
 export async function restoreAdminPlayer(playerId: string): Promise<void> {
