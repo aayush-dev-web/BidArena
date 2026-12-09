@@ -134,18 +134,6 @@ export default function PlayingXI() {
   const showJudgmentBox = Boolean(data?.submission?.status === 'submitted' || roomJudgment)
 
   const refresh = () => { setLoading(true); void load() }
-  const retryJudgment = async () => {
-    setJudging(true)
-    setJudgmentMessage('')
-    try {
-      const judgment = await requestRoomTeamJudgment(id)
-      setRoomJudgment(judgment)
-    } catch (reason) {
-      setJudgmentMessage(readableError(reason))
-    } finally {
-      setJudging(false)
-    }
-  }
   const togglePlayer = (playerId: string) => {
     const removing = selectedIds.includes(playerId)
     setSelectedIds(current => removing
@@ -224,14 +212,12 @@ export default function PlayingXI() {
       <Link className="back-link" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link>
       <header className="xi-heading">
         <div><span className="eyebrow">PHASE 5 · FINAL TEAM</span><h1>Playing <span>XI.</span></h1><p>{data.room.room_name} · {data.room.match_format} · Submit your XI to trigger an AI comparison of every team lineup.</p></div>
-        <Link className="button button-secondary" to={`/rooms/${id}/analysis`}><UsersRound size={16} /> AI team analysis</Link>
       </header>
       {error && <Alert>{error}<button type="button" className="text-button" onClick={refresh}>Retry</button></Alert>}
       {notice && <div className="xi-notice" role="status"><Check size={16} />{notice}</div>}
       {showJudgmentBox && <section className="panel xi-ai-judgment" aria-live="polite">
         <div className="xi-ai-judgment-heading">
           <div><span className="eyebrow">AI JUDGMENT · ALL TEAM LINEUPS</span><h2>{roomJudgment ? `${roomJudgment.judgment_data.winner_team_name} is the AI-selected strongest XI` : 'Who has the strongest Playing XI?'}</h2></div>
-          {allLineupsSubmitted && !roomJudgment && <Button onClick={() => void retryJudgment()} loading={judging} disabled={judging}>Judge all lineups</Button>}
         </div>
         {roomJudgment
           ? <>
@@ -320,6 +306,7 @@ export default function PlayingXI() {
             <div className="xi-actions">
               <Button variant="secondary" disabled={saving || locked || !data.readyForSelection || !data.settings} onClick={() => void save(false)}><Save size={15} />Save draft</Button>
               <Button disabled={saving || !canSubmit} onClick={() => void save(true)}><Check size={15} />Review and submit XI</Button>
+              {data.submission?.status === 'submitted' && <Link className="button button-secondary" to={`/rooms/${id}/analysis`}><UsersRound size={16} />AI team analysis</Link>}
             </div>
             {!canSubmit && <ul className="xi-submit-blockers" aria-live="polite">{submitBlockers.map(blocker => <li key={blocker}>{blocker}</li>)}</ul>}
             <p className="xi-helper"><Clock3 size={13} />The server checks all host rules, player ownership, deadline and final selections when you submit.</p>
