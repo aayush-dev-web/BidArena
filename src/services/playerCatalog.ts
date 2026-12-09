@@ -1,4 +1,5 @@
 import { parseCsv } from '../lib/csv'
+import { isWicketkeeperBatter } from '../lib/playerRoles'
 import type { PlayerImportRow } from '../types/auction'
 
 interface BundledStats {
@@ -42,6 +43,13 @@ function specialityFor(row: Record<string, string>): string | null {
   return 'Middle-order batter'
 }
 
+function auctionCategoryFor(value: string | undefined): PlayerImportRow['auction_category'] {
+  const category = value?.trim()
+  return category === 'A+' || category === 'A' || category === 'B' || category === 'C'
+    ? category
+    : null
+}
+
 export async function loadBundledPlayerCatalog(): Promise<PlayerImportRow[]> {
   const [rosterResponse, statsResponse] = await Promise.all([
     fetch('/data/cricket-players.csv'),
@@ -59,7 +67,7 @@ export async function loadBundledPlayerCatalog(): Promise<PlayerImportRow[]> {
 
     const bundledStats = rawStats.players[externalId]
     const sourceRole = row.primary_role?.trim().toLowerCase() || ''
-    const role = sourceRole.includes('wicket') || sourceRole === 'wk' ? 'Wicketkeeper-batter'
+    const role = isWicketkeeperBatter(sourceRole, name) ? 'Wicketkeeper-batter'
       : sourceRole.includes('all') ? 'All-rounder'
         : sourceRole.includes('bowl') ? 'Bowler'
           : 'Batter'
@@ -74,6 +82,7 @@ export async function loadBundledPlayerCatalog(): Promise<PlayerImportRow[]> {
       bowling_style: row.bowling_style?.trim() || null,
       role,
       speciality: specialityFor(row),
+      auction_category: auctionCategoryFor(row.auction_category),
       base_price: Number(row.min_bid_inr) || 500_000,
       ...(bundledStats ? {
         stats: {

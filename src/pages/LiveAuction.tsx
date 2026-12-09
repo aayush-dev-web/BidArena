@@ -8,7 +8,7 @@ import CountryFlag from '../components/CountryFlag'
 import { useAuth } from '../context/AuthContext'
 import { formatAuctionCurrency, readableError } from '../lib/utils'
 import { supabase } from '../lib/supabase'
-import { getAuctionSnapshot, controlAuction, placeAuctionBid, settleExpiredAuction, startAuctionCountdown } from '../services/auction'
+import { getAuctionLiveState, getAuctionSnapshot, controlAuction, placeAuctionBid, settleExpiredAuction, startAuctionCountdown } from '../services/auction'
 import { getRoomDetails } from '../services/data'
 import { findCommonsPhoto } from '../services/commonsPhotos'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
@@ -62,6 +62,7 @@ export default function LiveAuction() {
   const [bidFeedback, setBidFeedback] = useState<{ playerId: string; message: string } | null>(null)
   const [customBid, setCustomBid] = useState('')
   const [connected, setConnected] = useState(false)
+  const connectedRef = useRef(false)
   const [serverOffset, setServerOffset] = useState(0)
   const [clock, setClock] = useState(Date.now())
   const [audioEnabled, setAudioEnabled] = useState(false)
@@ -70,8 +71,12 @@ export default function LiveAuction() {
   const [playerListFilter, setPlayerListFilter] = useState<PlayerListFilter>('upcoming')
   const [playerListLimit, setPlayerListLimit] = useState(50)
   const [teamPanelOpen, setTeamPanelOpen] = useState(isDesktopByDefault)
+  const refreshInProgress = useRef(false)
+  const refreshPending = useRef(false)
+  const refreshRef = useRef<() => Promise<void>>(() => Promise.resolve())
+  const snapshotRef = useRef<AuctionSnapshot | null>(null)
+  const liveStatePollInProgress = useRef(false)
   const settlingKey = useRef('')
-  const refreshVersion = useRef(0)
   const realtimeRefreshTimeout = useRef<number | null>(null)
   const pendingBidRequest = useRef<{ playerId: string; teamId: string; customAmount: number | null; requestId: string } | null>(null)
   const bidInProgress = useRef(false)
@@ -89,25 +94,35 @@ export default function LiveAuction() {
   const pendingSoldSound = useRef<string | null>(null)
 
   const refresh = useCallback(async () => {
-    const version = ++refreshVersion.current
+    if (refreshInProgress.current) {
+      refreshPending.current = true
+      return
+    }
+    refreshInProgress.current = true
     try {
       const [roomData, auction] = await Promise.all([getRoomDetails(id), getAuctionSnapshot(id)])
-      if (version !== refreshVersion.current) return
       setRoom(roomData.room)
       setTeams(roomData.teams)
       setParticipants(roomData.participants)
+      snapshotRef.current = auction
       setSnapshot(auction)
       setServerOffset(Date.parse(auction.serverNow) - Date.now())
       setError('')
     } catch (reason) {
-      if (version !== refreshVersion.current) return
+      connectedRef.current = false
       setConnected(false)
       setError(readableError(reason))
     } finally {
-      if (version === refreshVersion.current) setLoading(false)
+      refreshInProgress.current = false
+      setLoading(false)
+      if (refreshPending.current) {
+        refreshPending.current = false
+        window.setTimeout(() => { void refreshRef.current() }, 100)
+      }
     }
   }, [id])
 
+  useEffect(() => { refreshRef.current = refresh }, [refresh])
   const scheduleRealtimeRefresh = useCallback(() => {
     if (realtimeRefreshTimeout.current !== null) window.clearTimeout(realtimeRefreshTimeout.current)
     realtimeRefreshTimeout.current = window.setTimeout(() => {
@@ -150,21 +165,58 @@ export default function LiveAuction() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'room_participants', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_rooms', filter: `id=eq.${id}` }, scheduleRealtimeRefresh)
       .subscribe(status => {
-        setConnected(status === 'SUBSCRIBED')
-        if (status === 'SUBSCRIBED') scheduleRealtimeRefresh()
+        const isConnected = status === 'SUBSCRIBED'
+        connectedRef.current = isConnected
+        setConnected(isConnected)
+        if (isConnected) scheduleRealtimeRefresh()
       })
-    const interval = window.setInterval(() => void refresh(), 12000)
-    const onFocus = () => void refresh()
-    window.addEventListener('focus', onFocus)
+    const interval = window.setInterval(() => {
+      if (connectedRef.current || liveStatePollInProgress.current || !navigator.onLine || document.visibilityState !== 'visible') return
+      liveStatePollInProgress.current = true
+      void getAuctionLiveState(id).then(state => {
+        const latest = snapshotRef.current
+        if (!state || !latest) {
+          void refresh()
+          return
+        }
+        if (state.current_player_id !== latest.state?.current_player_id || state.status !== latest.state?.status) {
+          void refresh()
+          return
+        }
+        if (
+          state.current_bid !== latest.state?.current_bid
+          || state.highest_bid_team_id !== latest.state?.highest_bid_team_id
+          || state.countdown_ends_at !== latest.state?.countdown_ends_at
+        ) {
+          snapshotRef.current = { ...latest, state }
+          setSnapshot(snapshotRef.current)
+        }
+        setError('')
+      }).catch(reason => {
+        setConnected(false)
+        setError(readableError(reason))
+      }).finally(() => {
+        liveStatePollInProgress.current = false
+      })
+    }, 2000)
+    const onResume = () => {
+      if (navigator.onLine && document.visibilityState === 'visible') void refresh()
+    }
+    window.addEventListener('focus', onResume)
+    window.addEventListener('online', onResume)
+    document.addEventListener('visibilitychange', onResume)
     return () => {
       window.clearInterval(interval)
       if (realtimeRefreshTimeout.current !== null) window.clearTimeout(realtimeRefreshTimeout.current)
-      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('focus', onResume)
+      window.removeEventListener('online', onResume)
+      document.removeEventListener('visibilitychange', onResume)
+      connectedRef.current = false
       void supabase?.removeChannel(channel)
     }
   }, [id, refresh, scheduleRealtimeRefresh])
   useEffect(() => {
-    const interval = window.setInterval(() => setClock(Date.now()), 250)
+    const interval = window.setInterval(() => setClock(Date.now()), 1000)
     return () => window.clearInterval(interval)
   }, [])
   useEffect(() => {
@@ -592,7 +644,7 @@ export default function LiveAuction() {
       </div>
       {error && <Alert>{error}<button className="text-button" onClick={() => void refresh()}>Retry</button></Alert>}
       {gradeError && <Alert tone="info">A+ player highlighting is unavailable: {gradeError}</Alert>}
-      {!connected && snapshot && <Alert tone="info">Live updates are reconnecting, so displayed data may be briefly out of date. Bids are still checked by the server. <button type="button" className="text-button" onClick={() => void refresh()}>Refresh auction data</button></Alert>}
+      {!connected && snapshot && <Alert tone="info">Live updates are reconnecting. Auction data refreshes automatically while reconnecting; bids are still checked by the server.</Alert>}
       <div className="live-auction-grid">
         <main className="live-auction-main">
           <section className="panel auction-live-panel">

@@ -14,6 +14,7 @@ import type { AuctionRoom } from '../types'
 import './Auction.css'
 
 const specialities = ['Opener', 'Middle-order batter', 'Finisher', 'Spin bowler', 'Fast bowler', 'Medium-fast bowler', 'Wicketkeeper', 'Batting all-rounder', 'Bowling all-rounder']
+const playerGrades = ['A+', 'A', 'B', 'C'] as const
 
 export default function AuctionSetup() {
   const { id = '' } = useParams()
@@ -29,6 +30,7 @@ export default function AuctionSetup() {
   const [search, setSearch] = useState('')
   const [country, setCountry] = useState('')
   const [speciality, setSpeciality] = useState('')
+  const [grade, setGrade] = useState('')
   const [countries, setCountries] = useState<string[]>([])
   const [importProgress, setImportProgress] = useState<{ done: number; total: number } | null>(null)
 
@@ -69,10 +71,10 @@ export default function AuctionSetup() {
   useEffect(() => {
     if (!room || room.status !== 'waiting') return
     const timer = window.setTimeout(() => {
-      void searchAuctionCatalog(id, search, country, speciality).then(setCatalog).catch(reason => setError(readableError(reason)))
+      void searchAuctionCatalog(id, search, country, speciality, grade).then(setCatalog).catch(reason => setError(readableError(reason)))
     }, 250)
     return () => window.clearTimeout(timer)
-  }, [id, room, search, country, speciality])
+  }, [id, room, search, country, speciality, grade])
 
   const isHost = room?.host_id === user?.id
   const queued = pool.filter(player => player.status === 'queued')
@@ -89,7 +91,7 @@ export default function AuctionSetup() {
       const rows = await loadBundledPlayerCatalog()
       setImportProgress({ done: 0, total: rows.length })
       await importPlayerCatalog(id, rows, (done, total) => setImportProgress({ done, total }))
-      await searchAuctionCatalog(id, search, country, speciality).then(setCatalog)
+      await searchAuctionCatalog(id, search, country, speciality, grade).then(setCatalog)
     } catch (reason) {
       setError(readableError(reason))
     } finally {
@@ -104,7 +106,7 @@ export default function AuctionSetup() {
     try {
       await addPlayerToAuction(id, player.id, player.base_price)
       await load()
-      await searchAuctionCatalog(id, search, country, speciality).then(setCatalog)
+      await searchAuctionCatalog(id, search, country, speciality, grade).then(setCatalog)
     } catch (reason) {
       setError(readableError(reason))
     } finally {
@@ -131,7 +133,7 @@ export default function AuctionSetup() {
     try {
       await removePlayerFromAuction(id, player.id)
       await load()
-      await searchAuctionCatalog(id, search, country, speciality).then(setCatalog)
+      await searchAuctionCatalog(id, search, country, speciality, grade).then(setCatalog)
     } catch (reason) {
       setError(readableError(reason))
     } finally {
@@ -207,11 +209,12 @@ export default function AuctionSetup() {
         <div className="panel-heading"><div><span className="eyebrow">PLAYER CATALOG</span><h2>Find players</h2></div></div>
         <div className="auction-catalog-filters">
           <label className="auction-search"><Search size={16} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by full name" aria-label="Search players" /></label>
-          <Select label="Speciality" value={speciality} onChange={event => setSpeciality(event.target.value)}><option value="">All specialities</option>{specialities.map(item => <option key={item}>{item}</option>)}</Select>
-          <Select label="Country" value={country} onChange={event => setCountry(event.target.value)}>
+          <Select className="auction-grade-select" label="Grade" value={grade} onChange={event => setGrade(event.target.value)}><option value="">All grades</option>{playerGrades.map(item => <option key={item}>{item}</option>)}</Select>
+          <Select className="auction-country-select" label="Country" value={country} onChange={event => setCountry(event.target.value)}>
             <option value="">All countries</option>
             {countryOptions.map(item => <option key={item} value={item}>{item}</option>)}
           </Select>
+          <Select label="Speciality" value={speciality} onChange={event => setSpeciality(event.target.value)}><option value="">All specialities</option>{specialities.map(item => <option key={item}>{item}</option>)}</Select>
         </div>
         <div className="auction-catalog-list">
           {catalog.length === 0

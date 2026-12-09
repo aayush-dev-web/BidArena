@@ -121,12 +121,29 @@ export async function getAuctionSnapshot(roomId: string): Promise<AuctionSnapsho
   }
 }
 
-export async function searchAuctionCatalog(roomId: string, search: string, country: string, speciality: string): Promise<PlayerCatalogEntry[]> {
+export async function getAuctionLiveState(roomId: string): Promise<AuctionState | null> {
+  const { data, error } = await client()
+    .from('auction_state')
+    .select('*, current:auction_players!auction_state_current_player_id_fkey(*, player:players!auction_players_player_id_fkey(*, player_format_stats(*))), highest_team:teams!auction_state_highest_bid_team_id_fkey(id,team_name,logo_url)')
+    .eq('room_id', roomId)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  const row = data as Record<string, unknown>
+  return {
+    ...row,
+    current: firstRelation(row.current) ? normalizeLot(row.current) : null,
+    highest_team: firstRelation(row.highest_team),
+  } as AuctionState
+}
+
+export async function searchAuctionCatalog(roomId: string, search: string, country: string, speciality: string, grade: string): Promise<PlayerCatalogEntry[]> {
   const db = client()
   let query = db.from('players').select('*, player_format_stats(*)').eq('is_active', true).order('name').limit(80)
   if (search.trim()) query = query.ilike('name', `%${search.trim()}%`)
   if (country) query = query.eq('country', country)
   if (speciality) query = query.eq('speciality', speciality)
+  if (grade) query = query.eq('auction_category', grade)
   const [{ data, error }, { data: pool, error: poolError }] = await Promise.all([
     query,
     db.from('auction_players').select('player_id').eq('room_id', roomId).neq('status', 'removed'),
@@ -220,13 +237,29 @@ export async function placeAuctionBid(
   requestId: string,
   customAmount: number | null = null,
 ) {
-  const { error } = await client().rpc('place_auction_bid', {
-    p_room_id: roomId,
-    p_team_id: teamId,
-    p_request_id: requestId,
-    p_custom_amount: customAmount,
-  }).abortSignal(AbortSignal.timeout(12000))
-  if (error) throw error
+  const db = client()
+  const retryable = (reason: unknown) => {
+    if (reason instanceof TypeError) return true
+    if (typeof reason !== 'object' || reason === null) return false
+    const error = reason as { name?: unknown; message?: unknown }
+    return error.name === 'AbortError' || error.name === 'TimeoutError'
+      || (typeof error.message === 'string' && /fetch failed|network|timed out|timeout|connection reset/i.test(error.message))
+  }
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const { error } = await db.rpc('place_auction_bid', {
+        p_room_id: roomId,
+        p_team_id: teamId,
+        p_request_id: requestId,
+        p_custom_amount: customAmount,
+      }).abortSignal(AbortSignal.timeout(12000))
+      if (!error) return
+      if (!retryable(error) || attempt === 1) throw error
+    } catch (reason) {
+      if (!retryable(reason) || attempt === 1) throw reason
+    }
+    await new Promise(resolve => window.setTimeout(resolve, 250))
+  }
 }
 
 export async function controlAuction(roomId: string, action: 'pause' | 'resume' | 'next' | 'unsold_round' | 'mark_unsold' | 'end') {

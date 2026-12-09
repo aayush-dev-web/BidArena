@@ -127,6 +127,7 @@ export interface PlayerCatalogEntry {
   bowling_style: string | null
   role: string
   speciality: string | null
+  auction_category?: 'A+' | 'A' | 'B' | 'C' | null
   base_price: number
   player_format_stats: PlayerFormatStats[]
   inPool?: boolean
@@ -143,6 +144,7 @@ export interface PlayerImportRow {
   bowling_style: string | null
   role: string
   speciality: string | null
+  auction_category?: 'A+' | 'A' | 'B' | 'C' | null
   base_price: number
   stats?: Partial<Record<AuctionRoom['match_format'], Record<string, unknown>>>
 }

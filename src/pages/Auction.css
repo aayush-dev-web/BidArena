@@ -337,6 +337,11 @@
   margin: 0 0 14px;
 }
 
+.auction-country-select,
+.auction-grade-select {
+  color-scheme: dark;
+}
+
 .auction-search {
   min-height: 42px;
   display: flex;

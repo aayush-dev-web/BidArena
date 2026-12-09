@@ -4,6 +4,7 @@ import { Alert } from '../components/UI'
 import { PageLoading } from '../components/Layout'
 import CountryFlag from '../components/CountryFlag'
 import { parseCsv, type CsvRow } from '../lib/csv'
+import { isWicketkeeperBatter } from '../lib/playerRoles'
 import { formatCurrency } from '../lib/utils'
 import { findCommonsPhoto, type CommonsPhoto } from '../services/commonsPhotos'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
@@ -69,8 +70,10 @@ function isT20StatsDocument(value: unknown): value is T20StatsDocument {
 function parseRoles(row: CsvRow): PlayerRole[] {
   const roles: PlayerRole[] = []
   const primary = row.primary_role.trim().toLowerCase()
-  if (primary === 'batter' || primary === 'batsman') roles.push('Batsman')
-  if (primary === 'wicketkeeper' || primary === 'wicket-keeper') roles.push('WK')
+  const isWicketkeeper = isWicketkeeperBatter(primary, row.player_name)
+  const isBatter = primary.includes('batter') || primary.includes('batsman')
+  if (isBatter || isWicketkeeper) roles.push('Batsman')
+  if (isWicketkeeper) roles.push('WK')
   if (primary === 'bowler') roles.push('Bowler')
   if (primary === 'all-rounder' || primary === 'allrounder') roles.push('All-rounder')
 
