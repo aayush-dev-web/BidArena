@@ -58,39 +58,6 @@ export type XISubmission = {
   team?: { id: string; team_name: string; logo_url: string | null; owner_id: string }
 }
 
-export type AnalysisWeight = {
-  category: string
-  weight: number
-}
-
-export type RoomTeamVote = {
-  team_id: string
-  team_name: string
-  logo_url: string | null
-  vote_count: number
-  my_vote: boolean
-  is_my_team: boolean
-}
-
-export type RoomTeamVoteLineupPlayer = {
-  player_id: string
-  player_name: string
-  role: string
-  batting_position: number
-  is_captain: boolean
-  is_vice_captain: boolean
-  is_wicketkeeper: boolean
-}
-
-export type RoomTeamVoteAnalysis = {
-  overall_score: number
-  analysis_data: {
-    categories?: Record<string, { score: number } | undefined>
-    narrative?: { overview?: string }
-    ai_status?: 'generated' | 'not_configured' | 'failed'
-  }
-}
-
 export type TeamAnalysis = {
   id: string
   room_id: string
@@ -141,7 +108,6 @@ export type PlayingXIData = {
   submission: XISubmission | null
   lineup: XISelection[]
   submissions: XISubmission[]
-  weights: AnalysisWeight[]
   analysis: TeamAnalysis | null
   roomAnalyses: TeamAnalysis[]
   readyForSelection: boolean

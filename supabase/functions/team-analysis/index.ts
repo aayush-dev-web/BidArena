@@ -48,6 +48,11 @@ const categoryNames = [
   'opening', 'middle_order', 'finishing', 'all_rounders', 'bowling_attack',
   'spin_bowling', 'pace_bowling', 'wicketkeeping', 'team_balance', 'squad_depth',
 ] as const
+const defaultWeights: Record<Format, Record<typeof categoryNames[number], number>> = {
+  T20: { opening: 13, middle_order: 13, finishing: 13, all_rounders: 13, bowling_attack: 15, spin_bowling: 7, pace_bowling: 7, wicketkeeping: 5, team_balance: 9, squad_depth: 5 },
+  ODI: { opening: 12, middle_order: 15, finishing: 13, all_rounders: 10, bowling_attack: 15, spin_bowling: 8, pace_bowling: 7, wicketkeeping: 5, team_balance: 10, squad_depth: 5 },
+  Test: { opening: 15, middle_order: 15, finishing: 10, all_rounders: 8, bowling_attack: 15, spin_bowling: 10, pace_bowling: 7, wicketkeeping: 5, team_balance: 10, squad_depth: 5 },
+}
 const scoringVersion = 'phase5-v1'
 const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max, value))
 const numberOrNull = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -389,10 +394,11 @@ Deno.serve(async request => {
     }
     const rawWeights = weightsResult.data ?? []
     const weightTotal = rawWeights.reduce((sum, item) => sum + Number(item.weight), 0)
-    if (rawWeights.length !== categoryNames.length || Math.abs(weightTotal - 100) > 0.001) {
-      return jsonResponse(request, { error: 'Analysis weights are incomplete or do not total 100' }, 409)
-    }
-    const weights = Object.fromEntries(rawWeights.map(item => [item.category, Number(item.weight)])) as Record<string, number>
+    const savedWeights = Object.fromEntries(rawWeights.map(item => [item.category, Number(item.weight)])) as Record<string, number>
+    const hasCompleteWeights = rawWeights.length === categoryNames.length
+      && categoryNames.every(category => Number.isFinite(savedWeights[category]))
+      && Math.abs(weightTotal - 100) <= 0.001
+    const weights = hasCompleteWeights ? savedWeights : defaultWeights[format]
     const rowByPlayer = new Map((purchasesResult.data ?? []).map(item => [item.player_id, item]))
     const xiRowsResult = await admin.from('playing_xi_players')
       .select('player_id,batting_position,is_captain,is_vice_captain,is_wicketkeeper')

@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import type { AnalysisWeight, PlayingXIData, RoomTeamVote, RoomTeamVoteAnalysis, RoomTeamVoteLineupPlayer, TeamAnalysis, XIPlayer, XISelection, XISettings, XISubmission } from '../types/playingXI'
+import type { PlayingXIData, TeamAnalysis, XIPlayer, XISelection, XISettings, XISubmission } from '../types/playingXI'
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured. Add the required environment variables and restart the app.')
@@ -22,16 +22,14 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     .eq('id', roomId).single()
   if (roomResult.error) throw roomResult.error
 
-  const [teamsResult, memberResult, settingsResult, submissionsResult, weightsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult] = await Promise.all([
+  const [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult] = await Promise.all([
     db.from('teams')
       .select('id,room_id,owner_id,team_name,logo_url,owner:profiles!teams_owner_id_fkey(full_name)')
       .eq('room_id', roomId).order('created_at'),
-    db.from('team_members').select('team_id').eq('user_id', userId),
     db.from('playing_xi_settings').select('*').eq('room_id', roomId).maybeSingle(),
     db.from('playing_xi_submissions')
       .select('id,room_id,team_id,submitted_by,status,submitted_at,updated_at,team:teams!playing_xi_submissions_team_id_fkey(id,team_name,logo_url,owner_id)')
       .eq('room_id', roomId).order('updated_at', { ascending: false }),
-    db.from('analysis_weights').select('category,weight').eq('room_id', roomId).eq('match_format', roomResult.data.match_format),
     db.from('team_analysis')
       .select('*,team:teams!team_analysis_team_id_fkey(id,team_name,logo_url,owner:profiles!teams_owner_id_fkey(full_name))')
       .eq('room_id', roomId).eq('match_format', roomResult.data.match_format).order('overall_score', { ascending: false }),
@@ -40,19 +38,15 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     db.from('trading_windows').select('id,status').eq('room_id', roomId),
     db.from('trade_proposals').select('id').eq('room_id', roomId).eq('status', 'pending').limit(1),
   ])
-  for (const result of [teamsResult, memberResult, settingsResult, submissionsResult, weightsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult]) {
+  for (const result of [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult]) {
     if (result.error) throw result.error
   }
   const teams = (teamsResult.data ?? []).map(team => ({
     ...team,
     owner: one(team.owner),
   }))
-  const isHost = roomResult.data.host_id === userId
-  const authorizedTeamIds = [
-    ...teams.filter(team => team.owner_id === userId).map(team => team.id),
-    ...(memberResult.data ?? []).map(member => member.team_id),
-  ]
-  const teamChoices = isHost ? teams : teams.filter(team => authorizedTeamIds.includes(team.id))
+  const authorizedTeamIds = teams.filter(team => team.owner_id === userId).map(team => team.id)
+  const teamChoices = teams.filter(team => authorizedTeamIds.includes(team.id))
   const selectedTeam = teamChoices.find(team => team.id === preferredTeamId) ?? teamChoices[0] ?? null
   const submissionRows = (submissionsResult.data ?? []).map(row => ({
     ...row,
@@ -129,56 +123,10 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     submission,
     lineup,
     submissions: submissionRows,
-    weights: (weightsResult.data ?? []) as AnalysisWeight[],
     analysis,
     roomAnalyses: (analysesResult.data ?? []).map(row => ({ ...row, team: one(row.team) })) as TeamAnalysis[],
     readyForSelection,
   }
-}
-
-export async function loadRoomTeamVotes(roomId: string): Promise<RoomTeamVote[]> {
-  const { data, error } = await client().rpc('get_room_team_votes', { p_room_id: roomId })
-  if (error) throw error
-  return (data ?? []) as RoomTeamVote[]
-}
-
-export async function loadRoomTeamVoteLineups(roomId: string): Promise<Record<string, RoomTeamVoteLineupPlayer[]>> {
-  const { data, error } = await client().rpc('get_room_team_vote_lineups', { p_room_id: roomId })
-  if (error) throw error
-  return Object.fromEntries((data ?? []).map((row: { team_id: string; lineup: RoomTeamVoteLineupPlayer[] | null }) => {
-    const lineup = row.lineup
-    return [row.team_id as string, lineup ?? []]
-  }))
-}
-
-export async function loadRoomTeamVoteAnalyses(roomId: string): Promise<Record<string, RoomTeamVoteAnalysis>> {
-  const { data, error } = await client()
-    .from('team_analysis')
-    .select('team_id,overall_score,analysis_data')
-    .eq('room_id', roomId)
-  if (error) throw error
-  return Object.fromEntries((data ?? []).map(row => [
-    row.team_id,
-    {
-      overall_score: Number(row.overall_score),
-      analysis_data: row.analysis_data as RoomTeamVoteAnalysis['analysis_data'],
-    },
-  ]))
-}
-
-export async function canVoteForRoomTeams(roomId: string): Promise<boolean> {
-  const { data, error } = await client().rpc('can_vote_for_room_teams', { p_room_id: roomId })
-  if (error) throw error
-  if (typeof data !== 'boolean') throw new Error('The server did not confirm team voting access.')
-  return data
-}
-
-export async function castRoomTeamVote(roomId: string, teamId: string): Promise<void> {
-  const { error } = await client().rpc('cast_room_team_vote', {
-    p_room_id: roomId,
-    p_team_id: teamId,
-  })
-  if (error) throw error
 }
 
 export async function savePlayingXI(input: {
@@ -204,34 +152,28 @@ export async function savePlayingXI(input: {
   return data
 }
 
-export async function configurePlayingXISettings(input: {
-  roomId: string
-  deadline: string | null
-  minimumPlayers: number
-  maximumPlayers: number
-  roleRequirements: XISettings['role_requirements']
-  allowPostSubmissionChanges: boolean
-  status: 'open' | 'closed'
-}): Promise<void> {
-  const { error } = await client().rpc('configure_playing_xi_settings', {
-    p_room_id: input.roomId,
-    p_deadline: input.deadline,
-    p_minimum_players: input.minimumPlayers,
-    p_maximum_players: input.maximumPlayers,
-    p_role_requirements: input.roleRequirements,
-    p_allow_post_submission_changes: input.allowPostSubmissionChanges,
-    p_status: input.status,
-  })
-  if (error) throw error
-}
-
-export async function configureAnalysisWeights(roomId: string, format: string, weights: Record<string, number>): Promise<void> {
-  const { error } = await client().rpc('configure_analysis_weights', { p_room_id: roomId, p_format: format, p_weights: weights })
-  if (error) throw error
-}
-
 export async function requestTeamAnalysis(teamId: string): Promise<void> {
   const { data, error } = await client().functions.invoke('team-analysis', { body: { team_id: teamId } })
-  if (error) throw error
+  if (error) {
+    const response = error.context
+    if (response instanceof Response) {
+      const body = await response.clone().text()
+      let detail = body
+      try {
+        const parsed: unknown = JSON.parse(body)
+        if (typeof parsed === 'object' && parsed !== null && 'error' in parsed && typeof parsed.error === 'string') {
+          detail = parsed.error
+        } else if (typeof parsed === 'object' && parsed !== null && 'message' in parsed && typeof parsed.message === 'string') {
+          detail = parsed.message
+        }
+      } catch {
+        detail = body
+      }
+      throw new Error(detail
+        ? `Team analysis returned HTTP ${response.status}: ${detail}`
+        : `Team analysis returned HTTP ${response.status}: ${error.message}`)
+    }
+    throw error
+  }
   if (data?.error) throw new Error(data.error)
 }

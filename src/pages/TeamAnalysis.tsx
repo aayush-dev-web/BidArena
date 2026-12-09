@@ -95,13 +95,13 @@ export default function TeamAnalysisPage() {
     <div className="page-stack analysis-page">
       <Link className="back-link" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link>
       <header className="analysis-heading">
-        <div><span className="eyebrow">PHASE 5 · DETERMINISTIC RATINGS</span><h1>Squad <span>analysis.</span></h1><p>{data.room.room_name} · {data.room.match_format} · Based on this format's verified player statistics.</p></div>
+        <div><span className="eyebrow">PHASE 5 · AI INSIGHTS + PLAYER-STAT RATINGS</span><h1>Team <span>analysis.</span></h1><p>{data.room.room_name} · {data.room.match_format} · AI-generated insights with ratings calculated from verified player statistics.</p></div>
         <Link className="button button-secondary" to={`/rooms/${id}/playing-xi`}><Shield size={15} /> Playing XI</Link>
       </header>
       {error && <Alert>{error}<button type="button" className="text-button" onClick={() => { setLoading(true); void load() }}>Retry</button></Alert>}
 
       <section className="panel analysis-leaderboard">
-        <div className="analysis-section-heading"><div><span className="eyebrow">STATISTICAL COMPARISON</span><h2><BarChart3 size={18} /> Squad Strength Ratings</h2><p>These are statistics-based ratings, not participant votes or official match results.</p></div></div>
+        <div className="analysis-section-heading"><div><span className="eyebrow">AI-ONLY TEAM COMPARISON</span><h2><BarChart3 size={18} /> Squad Strength Ratings</h2><p>Teams are ranked by their overall player-stat rating. AI provides team insights; the scores use verified statistics and are not votes or actual match results.</p></div></div>
         <div className="analysis-controls">
           <label><span>Sort by</span><select value={sortBy} onChange={event => setSortBy(event.target.value as typeof sortBy)}>
             <option value="overall_score">Overall</option><option value="batting_score">Batting</option><option value="bowling_score">Bowling</option><option value="balance_score">Balance</option>
@@ -112,7 +112,7 @@ export default function TeamAnalysisPage() {
           </select></label>
         </div>
         {analyses.length === 0
-          ? <div className="analysis-empty"><BarChart3 size={22} /><strong>No team reports yet</strong><p>Submit a Playing XI, then generate an analysis to appear in these rankings.</p></div>
+          ? <div className="analysis-empty"><BarChart3 size={22} /><strong>No team reports yet</strong><p>Submit a Playing XI to generate its team analysis and add it to these rankings.</p></div>
           : <div className="analysis-rankings">{analyses.map((analysis, index) => (
             <button type="button" className={`analysis-rank-card${analysis.team_id === teamId ? ' is-active' : ''}`} key={analysis.id} onClick={() => setTeamId(analysis.team_id)}>
               <span className="analysis-rank-number">#{index + 1}</span>
@@ -143,7 +143,7 @@ export default function TeamAnalysisPage() {
 
       <section className="panel analysis-report">
         <div className="analysis-section-heading">
-          <div><span className="eyebrow">FORMAT-SPECIFIC REPORT</span><h2>{selectedTeam?.team_name || 'Select a team'}</h2><p>{selectedAnalysis ? `Updated ${new Date(selectedAnalysis.updated_at).toLocaleString()} · ${selectedAnalysis.scoring_version}` : 'No report generated yet.'}</p></div>
+          <div><span className="eyebrow">AI TEAM INSIGHTS</span><h2>{selectedTeam?.team_name || 'Select a team'}</h2><p>{selectedAnalysis ? `Updated ${new Date(selectedAnalysis.updated_at).toLocaleString()} · ${selectedAnalysis.scoring_version}` : 'No report generated yet.'}</p></div>
           {canRequest && <Button onClick={() => void generate()} loading={generating} disabled={generating}><Sparkles size={15} />{selectedAnalysis ? 'Refresh analysis' : 'Generate analysis'}</Button>}
         </div>
         {!selectedAnalysis
@@ -156,7 +156,7 @@ export default function TeamAnalysisPage() {
               <Score title="All-rounders" value={selectedAnalysis.all_rounder_score} />
               <Score title="Team balance" value={selectedAnalysis.balance_score} />
             </div>
-            <div className="analysis-report-overview"><strong>Team insights</strong><p>{narrative?.overview || `${selectedTeam?.team_name} is rated ${Number(selectedAnalysis.overall_score).toFixed(1)}/100 from its submitted ${data.room.match_format} Playing XI.`}</p>
+            <div className="analysis-report-overview"><strong>{selectedAnalysis.analysis_data.ai_status === 'generated' ? 'AI-generated team insights' : 'Team insights'}</strong><p>{narrative?.overview || `${selectedTeam?.team_name} is rated ${Number(selectedAnalysis.overall_score).toFixed(1)}/100 from its submitted ${data.room.match_format} Playing XI.`}</p>
               {selectedAnalysis.analysis_data.ai_status !== 'generated' && <small>{selectedAnalysis.analysis_data.ai_status === 'failed'
                 ? `AI explanation could not be generated: ${selectedAnalysis.analysis_data.ai_error || 'provider error'}. Deterministic ratings remain available.`
                 : 'AI explanation is not configured. Deterministic ratings and their calculations are still available.'}</small>}

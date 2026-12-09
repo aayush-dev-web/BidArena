@@ -18,7 +18,6 @@ import {
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { PageLoading } from '../components/Layout'
-import RoomTeamVoting from '../components/RoomTeamVoting'
 import { formatCurrency, readableError } from '../lib/utils'
 import { supabase } from '../lib/supabase'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
@@ -180,7 +179,14 @@ export default function Trades() {
   const ownTeamIds = useMemo(() => roomData?.authorizedTeamIds ?? [], [roomData?.authorizedTeamIds])
   const myTeam = roomData?.teams.find(team => ownTeamIds.includes(team.id))
   const activeWindow = roomData?.windows.find(window => window.status === 'open' && currentTime > 0 && Date.parse(window.closes_at) > currentTime)
+  const hasOpenTradingWindow = roomData?.windows.some(window => window.status === 'open') ?? false
   const pendingOffers = roomData?.proposals.filter(offer => offer.status === 'pending') ?? []
+  const playingXIReady = Boolean(
+    roomData?.auctionComplete
+    && !hasOpenTradingWindow
+    && (!roomData.room.trading_enabled || roomData.windows.some(window => window.status === 'closed'))
+    && pendingOffers.length === 0,
+  )
   const incomingOffers = pendingOffers.filter(offer => ownTeamIds.includes(offer.receiver_team_id))
   const outgoingOffers = pendingOffers.filter(offer => ownTeamIds.includes(offer.sender_team_id))
   const visiblePurchases = useMemo(() => (roomData?.purchases ?? []).filter(purchase => {
@@ -352,26 +358,33 @@ export default function Trades() {
           </div>
         </section>
 
-        <section className="panel trading-xi-callout">
+        {roomData.auctionComplete && <section className={`panel trading-xi-callout${playingXIReady ? ' is-ready' : ''}`}>
           <div>
-            <span className="eyebrow">NEXT STEP</span>
-            <h2>Build your Playing XI</h2>
-            <p>
-              {activeWindow
-                ? 'Close the trading window before submitting your final lineup.'
+            <span className="eyebrow">{playingXIReady ? 'NEXT STEP' : 'PLAYING XI'}</span>
+            <h2>{playingXIReady ? 'Build your Playing XI' : 'Playing XI unlocks after trading closes'}</h2>
+            <p>{playingXIReady
+              ? 'Select your players, batting order, captain, vice-captain, and wicketkeeper.'
+              : hasOpenTradingWindow
+                ? 'The Playing XI option will appear here automatically after the host closes the trading window.'
                 : pendingOffers.length
-                  ? `Resolve the ${pendingOffers.length} pending trade offer${pendingOffers.length === 1 ? '' : 's'} before submitting your lineup.`
-                  : !roomData.auctionComplete
-                    ? 'Complete the auction before selecting your Playing XI.'
-                    : 'Select your players, batting order, captain, vice-captain, and wicketkeeper.'}
-            </p>
+                  ? `Resolve the ${pendingOffers.length} pending trade offer${pendingOffers.length === 1 ? '' : 's'} to unlock Playing XI selection.`
+                  : 'The Playing XI option will appear here as soon as the room is ready for selection.'}</p>
           </div>
-          <Link className="button button-primary" to={`/rooms/${roomId}/playing-xi`}>
+          {playingXIReady && <Link className="button button-primary" to={`/rooms/${roomId}/playing-xi`}>
             Build Playing XI <ArrowRight size={15} />
-          </Link>
-        </section>
+          </Link>}
+        </section>}
 
-        <RoomTeamVoting roomId={roomId} />
+        {roomData.auctionComplete && <section className="panel trading-xi-callout trading-ai-callout">
+          <div>
+            <span className="eyebrow">AI TEAM ANALYSIS</span>
+            <h2>Compare Playing XI analysis</h2>
+            <p>View team ratings and AI-generated insights. Each team’s report is generated after its owner submits a Playing XI.</p>
+          </div>
+          <Link className="button button-secondary" to={`/rooms/${roomId}/analysis`}>
+            Squad analysis <ArrowRight size={15} />
+          </Link>
+        </section>}
 
         {roomData.room.host_id === user?.id && <section className="panel trading-host-panel">
           <div className="trading-section-heading"><div><span className="eyebrow">HOST CONTROLS</span><h2>Manage trading window</h2></div><ShieldAlert size={18} /></div>

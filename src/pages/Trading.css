@@ -113,8 +113,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 18px;
+  border-color: #ffffff12;
+  background: #161d27;
+}
+
+.trading-xi-callout.is-ready {
   border-color: #b6ec5b55;
   background: linear-gradient(110deg, #b6ec5b14, #151d25 72%);
+}
+
+.trading-ai-callout {
+  border-color: #6ea8fe40;
+  background: linear-gradient(110deg, #6ea8fe0d, #151d25 72%);
 }
 
 .trading-xi-callout h2 {
