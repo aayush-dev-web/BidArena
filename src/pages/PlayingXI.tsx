@@ -149,7 +149,6 @@ export default function PlayingXI() {
   const submitBlockers = [
     !selectedTeam ? 'Choose a team you own or manage.' : '',
     !data?.readyForSelection ? 'The auction must be complete and trading closed before saving a lineup.' : '',
-    data?.settings?.status !== 'open' ? 'The host must open submissions before a final XI can be submitted. Drafts can still be saved.' : '',
     locked ? 'This submitted lineup is locked; ask the host to allow changes.' : '',
     selectedIds.length < minimumPlayers ? `Select at least ${minimumPlayers} players.` : '',
     selectedIds.length > maximumPlayers ? `Select no more than ${maximumPlayers} players.` : '',
@@ -241,26 +240,6 @@ export default function PlayingXI() {
       setSaving(false)
     }
   }
-  const saveSettings = async (status: 'open' | 'closed') => {
-    const roleRequirements = {
-      min_batters: minBatters,
-      min_bowling_options: minBowlingOptions,
-      min_wicketkeepers: minKeepers,
-      max_overseas_players: maxOverseas === '' ? null : Number(maxOverseas),
-      home_country: homeCountry.trim() || null,
-      allow_captain_wicketkeeper: allowCaptainWicketkeeper,
-      allow_vice_captain_wicketkeeper: allowViceKeeper,
-    }
-    await run(async () => configurePlayingXISettings({
-      roomId: id,
-      deadline: deadline ? new Date(deadline).toISOString() : null,
-      minimumPlayers,
-      maximumPlayers,
-      roleRequirements,
-      allowPostSubmissionChanges: allowChanges,
-      status,
-    }), `Playing XI selection ${status}.`)
-  }
   const saveWeights = async () => {
     await run(() => configureAnalysisWeights(id, data?.room.match_format ?? 'T20', weights), 'Analysis weights saved.')
   }
@@ -310,7 +289,7 @@ export default function PlayingXI() {
             <label className="xi-check"><input type="checkbox" checked={allowCaptainWicketkeeper} onChange={event => setAllowCaptainWicketkeeper(event.target.checked)} /> Captain may also be wicketkeeper</label>
             <label className="xi-check"><input type="checkbox" checked={allowViceKeeper} onChange={event => setAllowViceKeeper(event.target.checked)} /> Vice-captain may also be wicketkeeper</label>
             <div className="xi-actions">
-              <Button variant="secondary" disabled={saving || (data.settings?.status !== 'open' && !data.readyForSelection)} onClick={() => void saveSettings(data.settings?.status === 'open' ? 'closed' : 'open')}>{data.settings?.status === 'open' ? 'Close selection' : 'Open selection'}</Button>
+              <p className="xi-helper">Submissions open automatically after the auction and trading are complete. Set the lineup rules and deadline here.</p>
               <Button disabled={saving} onClick={() => void run(async () => {
                 await configurePlayingXISettings({
                   roomId: id,
@@ -327,7 +306,7 @@ export default function PlayingXI() {
                     allow_vice_captain_wicketkeeper: allowViceKeeper,
                   },
                   allowPostSubmissionChanges: allowChanges,
-                  status: data.settings?.status ?? 'closed',
+                  status: 'open',
                 })
               }, 'Selection rules saved.')}><Save size={15} />Save rules</Button>
             </div>
@@ -344,7 +323,7 @@ export default function PlayingXI() {
           <section className="panel xi-selection">
             <div className="xi-section-heading"><div><span className="eyebrow">YOUR SQUAD</span><h2>{selectedTeam?.team_name ?? 'Team'} Playing XI</h2></div><span className={`xi-state ${data.submission?.status === 'submitted' ? 'is-submitted' : ''}`}>{data.submission?.status === 'submitted' ? 'Submitted' : 'Draft selection'}</span></div>
             <div className="xi-progress" role="progressbar" aria-label="Playing XI size" aria-valuemin={0} aria-valuemax={maximumPlayers} aria-valuenow={Math.min(selectedIds.length, maximumPlayers)}><span style={{ width: `${Math.min(100, selectedIds.length / Math.max(1, maximumPlayers) * 100)}%` }} /><small>{selectedIds.length} / {maximumPlayers} selected · {Math.max(0, maximumPlayers - selectedIds.length)} slots left</small></div>
-            {data.settings?.status !== 'open' && <p className="xi-helper xi-guidance">Submissions are closed by the host. You can save a draft now; ask the host to open submissions before submitting the final XI.</p>}
+            {data.settings?.status !== 'open' && <p className="xi-helper xi-guidance">Final submission will open automatically once the auction and trading are complete. You can save your draft now.</p>}
             {locked && <p className="xi-helper xi-guidance">This XI is submitted and locked. Ask the host to allow post-submission changes to edit it.</p>}
             <div className="xi-builder">
               <div className="xi-roster-panel">
