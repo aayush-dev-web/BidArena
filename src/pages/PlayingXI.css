@@ -571,6 +571,19 @@
   color: #c6f36a;
 }
 
+.xi-submit-blockers {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0 0;
+  padding: 10px 12px 10px 28px;
+  border: 1px solid #efb75b35;
+  border-radius: 9px;
+  color: #e4bd7b;
+  background: #efb75b0a;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 .xi-helper {
   display: flex;
   align-items: flex-start;

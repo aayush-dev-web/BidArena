@@ -133,21 +133,41 @@ export default function PlayingXI() {
   const weightsTotal = Object.values(weights).reduce((sum, weight) => sum + (Number.isFinite(weight) ? weight : 0), 0)
   const keeperRolesValid = (allowCaptainWicketkeeper || captainId !== wicketkeeperId)
     && (allowViceKeeper || viceCaptainId !== wicketkeeperId)
-  const canSubmit = Boolean(
-    selectedTeam
-    && data?.readyForSelection
-    && data.settings?.status === 'open'
-    && !locked
-    && selectedIds.length >= minimumPlayers
-    && selectedIds.length <= maximumPlayers
-    && captainId
-    && selectedIds.includes(captainId)
-    && viceCaptainId
-    && selectedIds.includes(viceCaptainId)
-    && captainId !== viceCaptainId
-    && !(minKeepers > 0 && (!wicketkeeperId || !selectedIds.includes(wicketkeeperId)))
-    && keeperRolesValid,
+  const selectedBatters = selectedPlayers.filter(player =>
+    ['batter', 'batsman', 'wicketkeeper-batter', 'wicketkeeper'].includes(player.role.toLowerCase()),
+  ).length
+  const selectedBowlingOptions = selectedPlayers.filter(player =>
+    ['bowler', 'all-rounder', 'allrounder'].includes(player.role.toLowerCase())
+    || (player.speciality ?? '').toLowerCase().includes('bowler'),
+  ).length
+  const selectedOverseas = homeCountry.trim()
+    ? selectedPlayers.filter(player => !player.country || player.country.toLowerCase() !== homeCountry.trim().toLowerCase()).length
+    : 0
+  const selectedWicketkeeperIsValid = selectedPlayers.some(player =>
+    player.player_id === wicketkeeperId && (playerHas(player, 'wicketkeeper') || playerHas(player, 'keeper')),
   )
+  const submitBlockers = [
+    !selectedTeam ? 'Choose a team you own or manage.' : '',
+    !data?.readyForSelection ? 'The auction must be complete and trading closed before saving a lineup.' : '',
+    data?.settings?.status !== 'open' ? 'The host must open submissions before a final XI can be submitted. Drafts can still be saved.' : '',
+    locked ? 'This submitted lineup is locked; ask the host to allow changes.' : '',
+    selectedIds.length < minimumPlayers ? `Select at least ${minimumPlayers} players.` : '',
+    selectedIds.length > maximumPlayers ? `Select no more than ${maximumPlayers} players.` : '',
+    minBatters > selectedBatters ? `Select at least ${minBatters} batter(s).` : '',
+    minBowlingOptions > selectedBowlingOptions ? `Select at least ${minBowlingOptions} bowling option(s).` : '',
+    minKeepers > 0 && (!wicketkeeperId || !selectedIds.includes(wicketkeeperId) || !selectedWicketkeeperIsValid)
+      ? 'Choose a selected player with a wicketkeeping role.' : '',
+    maxOverseas !== '' && !homeCountry.trim() ? 'The host must set a home country for the overseas-player limit.' : '',
+    maxOverseas !== '' && selectedOverseas > Number(maxOverseas)
+      ? `The XI exceeds the limit of ${maxOverseas} overseas player(s).` : '',
+    !captainId || !selectedIds.includes(captainId) ? 'Choose a captain from the selected XI.' : '',
+    !viceCaptainId || !selectedIds.includes(viceCaptainId) ? 'Choose a vice-captain from the selected XI.' : '',
+    captainId && captainId === viceCaptainId ? 'Captain and vice-captain must be different players.' : '',
+    !keeperRolesValid ? 'Captain/wicketkeeper assignments conflict with the host rules.' : '',
+    data?.settings?.deadline && Date.parse(data.settings.deadline) <= Date.now() && !data.settings.allow_post_submission_changes
+      ? 'The submission deadline has passed.' : '',
+  ].filter(Boolean)
+  const canSubmit = submitBlockers.length === 0
 
   const refresh = () => { setLoading(true); void load() }
   const run = async (action: () => Promise<void>, success?: string) => {
@@ -324,7 +344,7 @@ export default function PlayingXI() {
           <section className="panel xi-selection">
             <div className="xi-section-heading"><div><span className="eyebrow">YOUR SQUAD</span><h2>{selectedTeam?.team_name ?? 'Team'} Playing XI</h2></div><span className={`xi-state ${data.submission?.status === 'submitted' ? 'is-submitted' : ''}`}>{data.submission?.status === 'submitted' ? 'Submitted' : 'Draft selection'}</span></div>
             <div className="xi-progress" role="progressbar" aria-label="Playing XI size" aria-valuemin={0} aria-valuemax={maximumPlayers} aria-valuenow={Math.min(selectedIds.length, maximumPlayers)}><span style={{ width: `${Math.min(100, selectedIds.length / Math.max(1, maximumPlayers) * 100)}%` }} /><small>{selectedIds.length} / {maximumPlayers} selected · {Math.max(0, maximumPlayers - selectedIds.length)} slots left</small></div>
-            {data.settings?.status !== 'open' && <p className="xi-helper xi-guidance">Selection is closed by the host. You can review this XI, but changes cannot be saved.</p>}
+            {data.settings?.status !== 'open' && <p className="xi-helper xi-guidance">Submissions are closed by the host. You can save a draft now; ask the host to open submissions before submitting the final XI.</p>}
             {locked && <p className="xi-helper xi-guidance">This XI is submitted and locked. Ask the host to allow post-submission changes to edit it.</p>}
             <div className="xi-builder">
               <div className="xi-roster-panel">
@@ -369,9 +389,10 @@ export default function PlayingXI() {
               {(!allowCaptainWicketkeeper || !allowViceKeeper) && <span className={keeperRolesValid ? 'is-ready' : ''}>{keeperRolesValid ? '✓' : '•'} Follow captain / wicketkeeper rules</span>}
             </div>
             <div className="xi-actions">
-              <Button variant="secondary" disabled={saving || locked || !data.readyForSelection || data.settings?.status !== 'open'} onClick={() => void save(false)}><Save size={15} />Save draft</Button>
+              <Button variant="secondary" disabled={saving || locked || !data.readyForSelection || !data.settings} onClick={() => void save(false)}><Save size={15} />Save draft</Button>
               <Button disabled={saving || !canSubmit} onClick={() => void save(true)}><Check size={15} />Review and submit XI</Button>
             </div>
+            {!canSubmit && <ul className="xi-submit-blockers" aria-live="polite">{submitBlockers.map(blocker => <li key={blocker}>{blocker}</li>)}</ul>}
             <p className="xi-helper"><Clock3 size={13} />The server checks all host rules, player ownership, deadline and final selections when you submit.</p>
           </section>
           <RoomTeamVoting roomId={id} />
