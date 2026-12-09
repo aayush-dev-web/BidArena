@@ -30,6 +30,73 @@
   font-size: 10px;
 }
 
+.communication-chat-toast,
+.notification-toast {
+  position: fixed;
+  z-index: 60;
+  right: max(14px, env(safe-area-inset-right));
+  width: min(340px, calc(100vw - 28px));
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #c6f36a42;
+  border-radius: 12px;
+  color: #e8edf4;
+  background: #141d20f5;
+  box-shadow: 0 12px 32px #000a;
+  text-align: left;
+  cursor: pointer;
+  animation: communication-toast-enter .18s ease-out;
+}
+
+.communication-chat-toast {
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+}
+
+.communication-chat-toast > svg:first-child,
+.notification-toast > svg:first-child {
+  flex: 0 0 auto;
+  color: #c6f36a;
+}
+
+.communication-chat-toast > span,
+.notification-toast > span {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+
+.communication-chat-toast strong,
+.notification-toast strong {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.communication-chat-toast small,
+.notification-toast small {
+  overflow: hidden;
+  color: #aab4bf;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.communication-chat-toast > svg:last-child,
+.notification-toast > svg:last-child {
+  flex: 0 0 auto;
+  color: #9da8b7;
+}
+
+@keyframes communication-toast-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .auction-communication-launcher.is-open {
   display: none;
 }

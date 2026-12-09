@@ -60,6 +60,7 @@ export default function LiveAuction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [bidFeedback, setBidFeedback] = useState<{ playerId: string; message: string } | null>(null)
+  const [customBid, setCustomBid] = useState('')
   const [connected, setConnected] = useState(false)
   const [serverOffset, setServerOffset] = useState(0)
   const [clock, setClock] = useState(Date.now())
@@ -134,6 +135,9 @@ export default function LiveAuction() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bids', filter: `room_id=eq.${id}` }, () => void refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_team_budgets', filter: `room_id=eq.${id}` }, () => void refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_purchases', filter: `room_id=eq.${id}` }, () => void refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: `room_id=eq.${id}` }, () => void refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_participants', filter: `room_id=eq.${id}` }, () => void refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_rooms', filter: `id=eq.${id}` }, () => void refresh())
       .subscribe(status => {
         setConnected(status === 'SUBSCRIBED')
         if (status === 'SUBSCRIBED') void refresh()
@@ -189,29 +193,38 @@ export default function LiveAuction() {
   const expectedBid = state && current
     ? state.highest_bid_team_id ? state.current_bid + (room?.bid_increment ?? 0) : current.base_price
     : null
+  const parsedCustomBid = customBid.trim() ? Number(customBid) : null
+  const customBidIsValid = parsedCustomBid === null || (
+    Number.isSafeInteger(parsedCustomBid)
+    && expectedBid !== null
+    && room !== null
+    && parsedCustomBid >= expectedBid
+    && (parsedCustomBid - expectedBid) % room.bid_increment === 0
+  )
+  const bidAmount = parsedCustomBid !== null && customBidIsValid ? parsedCustomBid : expectedBid
   const originalReauctionPrice = current?.reauction_discount_percent
     ? current.reauction_original_base_price ?? current.player.base_price
     : null
   const myRemainingPurse = myBudget
     ? myBudget.initial_purse - myBudget.spent + myBudget.trade_cash_balance
     : null
-  const minimumSquadReserve = room && expectedBid !== null
+  const minimumSquadReserve = room && bidAmount !== null
     ? Math.max(0, room.min_squad_size - myPurchaseCount - 1) * room.min_base_price
     : 0
   const cannotAffordBid = Boolean(
     myTeam
-    && expectedBid !== null
+    && bidAmount !== null
     && myRemainingPurse !== null
     && state?.highest_bid_team_id !== myTeam.id
-    && myRemainingPurse < expectedBid,
+    && myRemainingPurse < bidAmount,
   )
   const cannotMaintainSquadReserve = Boolean(
     myTeam
-    && expectedBid !== null
+    && bidAmount !== null
     && myRemainingPurse !== null
     && state?.highest_bid_team_id !== myTeam.id
     && !cannotAffordBid
-    && myRemainingPurse - expectedBid < minimumSquadReserve,
+    && myRemainingPurse - bidAmount < minimumSquadReserve,
   )
   const bidBudgetMessage = cannotAffordBid
     ? "Your team doesn't have enough money to buy this player."
@@ -258,6 +271,7 @@ export default function LiveAuction() {
   const soldLots = snapshot?.lots.filter(lot => lot.status === 'sold') ?? []
   const unsoldLots = snapshot?.lots.filter(lot => lot.status === 'unsold') ?? []
   const queuedLots = snapshot?.lots.filter(lot => lot.status === 'queued') ?? []
+  const reauctionableUnsoldLots = snapshot?.lots.filter(lot => lot.status === 'unsold' && !lot.unsold_reauctioned) ?? []
   const visibleLots = useMemo(() => snapshot?.lots.filter(lot => {
     if (playerListFilter === 'upcoming') return lot.status === 'queued' || lot.status === 'live'
     if (playerListFilter === 'sold') return lot.status === 'sold'
@@ -460,6 +474,8 @@ export default function LiveAuction() {
     if (currentIsAPlus) playAPlusIntro()
   }, [aPlusPlayerIds, audioEnabled, current, currentIsAPlus, playAPlusIntro])
 
+  useEffect(() => { setCustomBid('') }, [current?.id])
+
   const startCountdown = async () => {
     setBusy(true)
     setError('')
@@ -514,12 +530,13 @@ export default function LiveAuction() {
   }
 
   const bid = async () => {
-    if (!myTeam || expectedBid === null || myTeamCannotBidForCurrent) return
+    if (!myTeam || expectedBid === null || bidAmount === null || !customBidIsValid || myTeamCannotBidForCurrent) return
     setBusy(true)
     setError('')
     setBidFeedback(null)
     try {
-      await placeAuctionBid(id, myTeam.id, expectedBid, crypto.randomUUID())
+      await placeAuctionBid(id, myTeam.id, crypto.randomUUID(), parsedCustomBid)
+      setCustomBid('')
       await refresh()
     } catch (reason) {
       const message = readableError(reason)
@@ -536,9 +553,9 @@ export default function LiveAuction() {
       setBusy(false)
     }
   }
-  const bidRaise = state?.highest_bid_team_id && expectedBid !== null
-    ? expectedBid - state.current_bid
-    : expectedBid
+  const bidRaise = state?.highest_bid_team_id && bidAmount !== null
+    ? bidAmount - state.current_bid
+    : bidAmount
 
   if (loading) return <PageLoading label="Connecting to the live auction..." />
   if (!room) return <div className="narrow-page"><Alert>{error || 'Room not found or you do not have access.'}</Alert></div>
@@ -605,19 +622,34 @@ export default function LiveAuction() {
                       ? <Link className="button button-secondary auction-bid-button" to={`/rooms/${id}`}>Create team to bid</Link>
                       : myTeamCannotBidForCurrent
                         ? <span className="auction-bid-restriction" role="status">Your team cannot bid on this player in the 50% re-auction. You can still watch.</span>
-                        : <Button className="auction-bid-button" loading={busy} disabled={!connected || countdown === null || countdown === 0 || !expectedBid || state.highest_bid_team_id === myTeam.id || Boolean(bidBudgetMessage)} onClick={() => void bid()}>
+                        : <div className="auction-bid-actions">
+                          <label className="auction-custom-bid">Custom bid amount
+                            <input
+                              type="number"
+                              min={expectedBid ?? undefined}
+                              step={room.bid_increment}
+                              value={customBid}
+                              onChange={event => setCustomBid(event.target.value)}
+                              aria-invalid={!customBidIsValid}
+                              placeholder={expectedBid === null ? '' : String(expectedBid)}
+                            />
+                          </label>
+                          {!customBidIsValid && <small className="auction-custom-bid-error" role="alert">Use the current minimum or a higher amount in {formatAuctionCurrency(room.bid_increment)} increments.</small>}
+                          <Button className="auction-bid-button" loading={busy} disabled={!connected || countdown === null || countdown === 0 || !bidAmount || !customBidIsValid || state.highest_bid_team_id === myTeam.id || Boolean(bidBudgetMessage)} onClick={() => void bid()}>
                         <Zap size={16} />{state.highest_bid_team_id === myTeam.id
                           ? 'Your team is leading'
                           : <span className="auction-bid-button-prices">
                               <strong>{state.highest_bid_team_id ? `Bid +${formatAuctionCurrency(bidRaise ?? 0)}` : `Bid ${formatAuctionCurrency(bidRaise ?? 0)}`}</strong>
-                              <small>Total {formatAuctionCurrency(expectedBid ?? 0)}</small>
+                              <small>Total {formatAuctionCurrency(bidAmount ?? 0)}</small>
                             </span>}
-                      </Button>}
+                          </Button>
+                        </div>}
                   </div>}
                   {bidBudgetMessage && state?.status === 'live' && <p className="auction-bid-note auction-bid-budget-warning" role="status">{bidBudgetMessage}</p>}
                   {awaitingIntroduction && <div className="auction-start-timer">
-                    {isHost && <Button disabled={busy || !connected} onClick={() => void startCountdown()}><Play size={15} />Start bidding timer</Button>}
-                    {!isHost && <p>Waiting for the host to start the bidding timer.</p>}
+                    {user && participants.some(participant => participant.user_id === user.id)
+                      ? <Button disabled={busy || !connected} onClick={() => void startCountdown()}><Play size={15} />Start bidding timer</Button>
+                      : <p>Join this room to start the bidding timer.</p>}
                   </div>}
                 </>
               : <div className="compact-empty"><Trophy size={22} /><strong>{statusText}</strong><p>{state?.minimum_squad_reauction_started ? 'Players from teams with fewer than 11 players are back in the auction at half their original starting price.' : isHost ? 'Prepare the player pool in the room setup before starting.' : 'The room host will start the auction shortly.'}</p>{isHost && state?.status !== 'ready' && <Link className="button button-secondary" to={`/rooms/${id}/auction-setup`}>Manage player pool</Link>}</div>}
@@ -680,7 +712,8 @@ export default function LiveAuction() {
               {state.status === 'paused' && <Button disabled={busy} onClick={() => void act('resume')}><Play size={15} />Resume</Button>}
               {state.status === 'live' && !state.highest_bid_team_id && <Button variant="secondary" disabled={busy} onClick={() => void act('mark_unsold')}>Mark unsold</Button>}
               {state.status === 'ready' && !awaitingIntroduction && queuedLots.length > 0 && <Button disabled={busy} onClick={() => void act('next')}><Play size={15} />Next player</Button>}
-              {state.status === 'ready' && !awaitingIntroduction && queuedLots.length === 0 && unsoldLots.length > 0 && <Button disabled={busy} onClick={() => void act('unsold_round')}><Play size={15} />Start unsold round</Button>}
+              {state.status === 'ready' && !awaitingIntroduction && queuedLots.length === 0 && reauctionableUnsoldLots.length > 0 && <Button disabled={busy} onClick={() => void act('unsold_round')}><Play size={15} />Re-auction one unsold player</Button>}
+              {state.status === 'ready' && !awaitingIntroduction && queuedLots.length === 0 && reauctionableUnsoldLots.length === 0 && <Button disabled={busy} onClick={() => void act('next')}><Play size={15} />Finish auction</Button>}
               {state.status !== 'completed' && <Button variant="danger" disabled={busy} onClick={() => void act('end')}><StopCircle size={15} />End auction</Button>}
               {state.status === 'completed' && <span className="auction-bid-note">Auction complete · {soldLots.length} sold · {unsoldLots.length} unsold</span>}
             </div>

@@ -17,7 +17,13 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { initials } from '../lib/utils'
-import { getActiveAnnouncements, type AdminAnnouncement } from '../services/admin'
+import {
+  getUnreadAnnouncementCount,
+  getUserAnnouncements,
+  markActiveAnnouncementsRead,
+  type AdminAnnouncement,
+} from '../services/admin'
+import { supabase } from '../lib/supabase'
 import './Dashboard.css'
 
 export function AppLayout() {
@@ -27,6 +33,8 @@ export function AppLayout() {
   const [open, setOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>([])
+  const [unreadAnnouncementCount, setUnreadAnnouncementCount] = useState(0)
+  const [announcementToast, setAnnouncementToast] = useState<{ title: string; message: string } | null>(null)
   const [announcementError, setAnnouncementError] = useState('')
   const [announcementsLoading, setAnnouncementsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -48,10 +56,12 @@ export function AppLayout() {
     if (!notificationsOpen) return
     let active = true
     setAnnouncementsLoading(true)
-    void getActiveAnnouncements()
-      .then(items => {
+    void markActiveAnnouncementsRead()
+      .then(() => Promise.all([getUserAnnouncements(), getUnreadAnnouncementCount()]))
+      .then(([items, unreadCount]) => {
         if (active) {
           setAnnouncements(items)
+          setUnreadAnnouncementCount(unreadCount)
           setAnnouncementError('')
         }
       })
@@ -63,6 +73,41 @@ export function AppLayout() {
       })
     return () => { active = false }
   }, [notificationsOpen])
+
+  useEffect(() => {
+    if (!user?.id || !supabase) return
+    let active = true
+    const client = supabase
+    const refreshUnread = () => {
+      void getUnreadAnnouncementCount()
+        .then(count => { if (active) setUnreadAnnouncementCount(count) })
+        .catch(reason => { if (active) setAnnouncementError(reason instanceof Error ? reason.message : 'Unable to load notification count.') })
+    }
+    refreshUnread()
+    const channel = client.channel(`bidarena-announcements-${user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_announcements' }, payload => {
+        const row = payload.new as { title?: string; message?: string }
+        setAnnouncementToast({
+          title: typeof row.title === 'string' ? row.title : 'New notification',
+          message: typeof row.message === 'string' ? row.message : 'Open notifications to view the update.',
+        })
+        refreshUnread()
+        if (notificationsOpen) {
+          void getUserAnnouncements()
+            .then(items => { if (active) setAnnouncements(items) })
+            .catch(reason => { if (active) setAnnouncementError(reason instanceof Error ? reason.message : 'Unable to load notifications.') })
+        }
+      })
+      .subscribe(status => {
+        if (active && status === 'CHANNEL_ERROR') {
+          setAnnouncementError('Live notification updates are unavailable. Reload the page to retry.')
+        }
+      })
+    return () => {
+      active = false
+      void client.removeChannel(channel)
+    }
+  }, [notificationsOpen, user?.id])
 
   return (
     <div className={`app-shell${isLiveAuction ? ' app-shell-live-auction' : ''}`}>
@@ -92,12 +137,13 @@ export function AppLayout() {
             <button
               type="button"
               className="icon-button notification-button"
-              aria-label="Notifications"
+              aria-label={`Notifications${unreadAnnouncementCount ? `, ${unreadAnnouncementCount} unread` : ''}`}
               aria-expanded={notificationsOpen}
               aria-controls="notification-menu"
-              onClick={() => { setNotificationsOpen(!notificationsOpen); setOpen(false) }}
+              onClick={() => { setNotificationsOpen(!notificationsOpen); setOpen(false); setAnnouncementToast(null) }}
             >
               <Bell size={19} />
+              {unreadAnnouncementCount > 0 && <span className="notification-unread-badge">{unreadAnnouncementCount > 99 ? '99+' : unreadAnnouncementCount}</span>}
             </button>
             <section id="notification-menu" className="notification-menu" aria-label="Notifications" hidden={!notificationsOpen}>
               <header className="notification-menu-heading">
@@ -116,6 +162,14 @@ export function AppLayout() {
                     </article>)}</div>
                     : <div className="notification-menu-empty"><Bell size={18} aria-hidden="true" /><strong>You're all caught up</strong><p>New updates will appear here.</p></div>}
             </section>
+            {announcementToast && <button
+              type="button"
+              className="notification-toast"
+              onClick={() => { setNotificationsOpen(true); setOpen(false); setAnnouncementToast(null) }}
+            >
+              <Bell size={16} />
+              <span><strong>{announcementToast.title}</strong><small>{announcementToast.message}</small></span>
+            </button>}
           </div>
           <div className="profile-menu-wrap">
             <button className="profile-trigger" onClick={() => { setOpen(!open); setNotificationsOpen(false) }} aria-expanded={open}>

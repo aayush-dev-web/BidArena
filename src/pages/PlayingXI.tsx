@@ -130,6 +130,23 @@ export default function PlayingXI() {
   }, [data?.purchases, roleFilter, search])
   const locked = Boolean(data?.submission?.status === 'submitted' && !data.settings?.allow_post_submission_changes)
   const weightsTotal = Object.values(weights).reduce((sum, weight) => sum + (Number.isFinite(weight) ? weight : 0), 0)
+  const keeperRolesValid = (allowCaptainWicketkeeper || captainId !== wicketkeeperId)
+    && (allowViceKeeper || viceCaptainId !== wicketkeeperId)
+  const canSubmit = Boolean(
+    selectedTeam
+    && data?.readyForSelection
+    && data.settings?.status === 'open'
+    && !locked
+    && selectedIds.length >= minimumPlayers
+    && selectedIds.length <= maximumPlayers
+    && captainId
+    && selectedIds.includes(captainId)
+    && viceCaptainId
+    && selectedIds.includes(viceCaptainId)
+    && captainId !== viceCaptainId
+    && !(minKeepers > 0 && (!wicketkeeperId || !selectedIds.includes(wicketkeeperId)))
+    && keeperRolesValid,
+  )
 
   const refresh = () => { setLoading(true); void load() }
   const run = async (action: () => Promise<void>, success?: string) => {
@@ -146,9 +163,17 @@ export default function PlayingXI() {
       setSaving(false)
     }
   }
-  const togglePlayer = (playerId: string) => setSelectedIds(current => current.includes(playerId)
-    ? current.filter(idValue => idValue !== playerId)
-    : [...current, playerId])
+  const togglePlayer = (playerId: string) => {
+    const removing = selectedIds.includes(playerId)
+    setSelectedIds(current => removing
+      ? current.filter(idValue => idValue !== playerId)
+      : [...current, playerId])
+    if (removing) {
+      if (captainId === playerId) setCaptainId('')
+      if (viceCaptainId === playerId) setViceCaptainId('')
+      if (wicketkeeperId === playerId) setWicketkeeperId('')
+    }
+  }
   const movePlayer = (index: number, direction: -1 | 1) => {
     setSelectedIds(current => {
       const next = [...current]
@@ -227,8 +252,8 @@ export default function PlayingXI() {
 
           {!data.readyForSelection && <section className="panel xi-gate"><LockKeyhole size={18} /><div><strong>Selection is waiting for trading to close</strong><p>Finish the auction with all players sold, close the trading window, and resolve or expire pending offers first.</p></div></section>}
 
-          {isHost && <section className="panel xi-host-settings">
-            <div className="xi-section-heading"><div><span className="eyebrow">HOST CONTROLS</span><h2>Selection rules</h2></div><Shield size={18} /></div>
+          {isHost && <details className="panel xi-host-settings">
+            <summary className="xi-section-heading"><div><span className="eyebrow">HOST CONTROLS</span><h2>Selection rules</h2></div><Shield size={18} /></summary>
             <div className="xi-settings-grid">
               <label><span>Minimum XI size</span><input type="number" min={1} max={18} value={minimumPlayers} onChange={event => setMinimumPlayers(Number(event.target.value))} /></label>
               <label><span>Maximum XI size</span><input type="number" min={1} max={18} value={maximumPlayers} onChange={event => setMaximumPlayers(Number(event.target.value))} /></label>
@@ -265,51 +290,67 @@ export default function PlayingXI() {
               }, 'Selection rules saved.')}><Save size={15} />Save rules</Button>
             </div>
             {isHost && data.submissions.length > 0 && <div className="xi-status-list"><strong>Team submission status</strong>{data.submissions.map(submission => <span key={submission.id}>{submission.team?.team_name}: {submission.status}</span>)}</div>}
-          </section>}
+          </details>}
 
-          {isHost && <section className="panel xi-host-settings">
-            <div className="xi-section-heading"><div><span className="eyebrow">SCORING METHOD</span><h2>{data.room.match_format} category weights</h2></div><strong className={Math.abs(weightsTotal - 100) < 0.001 ? 'xi-weight-total valid' : 'xi-weight-total'}>{weightsTotal}% / 100%</strong></div>
+          {isHost && <details className="panel xi-host-settings">
+            <summary className="xi-section-heading"><div><span className="eyebrow">SCORING METHOD</span><h2>{data.room.match_format} category weights</h2></div><strong className={Math.abs(weightsTotal - 100) < 0.001 ? 'xi-weight-total valid' : 'xi-weight-total'}>{weightsTotal}% / 100%</strong></summary>
             <div className="xi-weight-grid">{categories.map(([key, label]) => <label key={key}><span>{label}</span><input type="number" min={0} max={100} step={0.5} value={weights[key] ?? 0} onChange={event => setWeights(current => ({ ...current, [key]: Number(event.target.value) }))} /></label>)}</div>
             <p className="xi-helper">Changes are stored per format. The values shown in each analysis are the exact weights used.</p>
             <Button disabled={saving || Math.abs(weightsTotal - 100) > 0.001} onClick={() => void saveWeights()}><Save size={15} />Save weights</Button>
-          </section>}
+          </details>}
 
           <section className="panel xi-selection">
             <div className="xi-section-heading"><div><span className="eyebrow">YOUR SQUAD</span><h2>{selectedTeam?.team_name ?? 'Team'} Playing XI</h2></div><span className={`xi-state ${data.submission?.status === 'submitted' ? 'is-submitted' : ''}`}>{data.submission?.status === 'submitted' ? 'Submitted' : 'Draft selection'}</span></div>
-            {data.settings?.status !== 'open' && <p className="xi-helper">The host has not opened Playing XI selection yet.</p>}
-            <div className="xi-progress"><span style={{ width: `${Math.min(100, selectedIds.length / Math.max(1, maximumPlayers) * 100)}%` }} /><small>{selectedIds.length} selected · {Math.max(0, maximumPlayers - selectedIds.length)} slots left</small></div>
-            <div className="xi-lineup-controls">
-              <label><span>Captain</span><select value={captainId} onChange={event => setCaptainId(event.target.value)}><option value="">Choose captain</option>{selectedPlayers.map(player => <option key={player.player_id} value={player.player_id}>{player.name}</option>)}</select></label>
-              <label><span>Vice-captain</span><select value={viceCaptainId} onChange={event => setViceCaptainId(event.target.value)}><option value="">Choose vice-captain</option>{selectedPlayers.map(player => <option key={player.player_id} value={player.player_id}>{player.name}</option>)}</select></label>
-              <label><span>Wicketkeeper</span><select value={wicketkeeperId} onChange={event => setWicketkeeperId(event.target.value)}><option value="">Choose wicketkeeper</option>{selectedPlayers.filter(player => playerHas(player, 'wicketkeeper') || playerHas(player, 'keeper')).map(player => <option key={player.player_id} value={player.player_id}>{player.name}</option>)}</select></label>
+            <div className="xi-progress" role="progressbar" aria-label="Playing XI size" aria-valuemin={0} aria-valuemax={maximumPlayers} aria-valuenow={Math.min(selectedIds.length, maximumPlayers)}><span style={{ width: `${Math.min(100, selectedIds.length / Math.max(1, maximumPlayers) * 100)}%` }} /><small>{selectedIds.length} / {maximumPlayers} selected · {Math.max(0, maximumPlayers - selectedIds.length)} slots left</small></div>
+            {data.settings?.status !== 'open' && <p className="xi-helper xi-guidance">Selection is closed by the host. You can review this XI, but changes cannot be saved.</p>}
+            {locked && <p className="xi-helper xi-guidance">This XI is submitted and locked. Ask the host to allow post-submission changes to edit it.</p>}
+            <div className="xi-builder">
+              <div className="xi-roster-panel">
+                <div className="xi-subheading"><div><strong>1. Choose players</strong><small>{selectedIds.length} selected from {data.purchases.length} squad players</small></div></div>
+                <div className="xi-player-tools">
+                  <label className="xi-search"><span>Search squad</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, country or role" /></label>
+                  <label className="xi-filter"><span>Filter by role</span><select value={roleFilter} onChange={event => setRoleFilter(event.target.value)}><option value="all">All roles</option><option value="batter">Batters</option><option value="bowler">Bowlers</option><option value="all-rounder">All-rounders</option><option value="wicketkeeper">Wicketkeepers</option></select></label>
+                </div>
+                <div className="xi-squad-list">{filteredPlayers.map(player => {
+                  const checked = selectedIds.includes(player.player_id)
+                  const stats = player.format_stats
+                  const unavailable = !checked && selectedIds.length >= maximumPlayers
+                  return <button type="button" className={`xi-squad-player${checked ? ' is-selected' : ''}`} key={player.player_id} aria-pressed={checked} disabled={locked || unavailable} onClick={() => togglePlayer(player.player_id)}>
+                    <span className="xi-photo">{player.photo_url || getLocalPlayerPhoto(player.name) ? <img src={player.photo_url || getLocalPlayerPhoto(player.name) || ''} alt="" loading="lazy" /> : <UserRound size={22} />}</span>
+                    <span className="xi-player-copy"><strong>{player.name}</strong><small><CountryFlag country={player.country} />{[player.country, player.role, player.speciality].filter(Boolean).join(' · ')}</small><small>{data.room.match_format} · {stats ? `${stats.matches ?? '—'} matches · ${stats.runs ?? 0} runs · ${stats.wickets ?? 0} wickets` : 'No verified stats for this format'}</small><small>Auction price {formatCurrency(player.purchase_price)}</small></span>
+                    <span className="xi-checkmark" aria-hidden="true">{checked ? <Check size={15} /> : '+'}</span>
+                  </button>
+                })}{filteredPlayers.length === 0 && <p className="xi-no-players">No squad players match your search.</p>}</div>
+              </div>
+              <div className="xi-lineup-panel">
+                <div className="xi-subheading"><div><strong>2. Set your XI</strong><small>Choose roles and arrange batting order</small></div></div>
+                <div className="xi-lineup-controls">
+                  <label><span>Captain</span><select value={captainId} onChange={event => setCaptainId(event.target.value)}><option value="">Choose captain</option>{selectedPlayers.map(player => <option key={player.player_id} value={player.player_id}>{player.name}</option>)}</select></label>
+                  <label><span>Vice-captain</span><select value={viceCaptainId} onChange={event => setViceCaptainId(event.target.value)}><option value="">Choose vice-captain</option>{selectedPlayers.map(player => <option key={player.player_id} value={player.player_id}>{player.name}</option>)}</select></label>
+                  <label><span>Wicketkeeper</span><select value={wicketkeeperId} onChange={event => setWicketkeeperId(event.target.value)}><option value="">Choose wicketkeeper</option>{selectedPlayers.filter(player => playerHas(player, 'wicketkeeper') || playerHas(player, 'keeper')).map(player => <option key={player.player_id} value={player.player_id}>{player.name}</option>)}</select></label>
+                </div>
+                <ol className="xi-lineup" aria-label="Playing XI batting order">
+                  {selectedPlayers.map((player, index) => <li className="xi-lineup-player" key={player.player_id}>
+                    <span className="xi-position">{index + 1}</span>
+                    <span className="xi-lineup-copy"><strong>{player.name}</strong><small>{player.role}</small></span>
+                    <span className="xi-player-badges">{player.player_id === captainId && <b><Crown size={12} /> C</b>}{player.player_id === viceCaptainId && <b>VC</b>}{player.player_id === wicketkeeperId && <b>WK</b>}</span>
+                    <span className="xi-order-actions"><button type="button" title="Move up" aria-label={`Move ${player.name} up`} disabled={index === 0 || locked} onClick={() => movePlayer(index, -1)}><ArrowUp size={14} /></button><button type="button" title="Move down" aria-label={`Move ${player.name} down`} disabled={index === selectedPlayers.length - 1 || locked} onClick={() => movePlayer(index, 1)}><ArrowDown size={14} /></button></span>
+                  </li>)}
+                  {selectedPlayers.length === 0 && <li className="xi-formation-empty"><UserRound size={18} />Add players from your squad to build the XI.</li>}
+                </ol>
+              </div>
             </div>
-            <div className="xi-formation" aria-label="Playing XI batting order formation">
-              {selectedPlayers.map((player, index) => <article className="xi-formation-player" key={player.player_id}>
-                <span className="xi-position">{index + 1}</span>
-                <span className="xi-player-badges">{player.player_id === captainId && <b><Crown size={12} /> C</b>}{player.player_id === viceCaptainId && <b>VC</b>}{player.player_id === wicketkeeperId && <b>WK</b>}</span>
-                <strong>{player.name}</strong><small>{index < 2 ? 'Opening' : index < 5 ? 'Middle order' : index < 7 ? 'Finishing' : 'Bowling / reserves'} · {player.role}</small>
-                <span className="xi-order-actions"><button type="button" title="Move up" aria-label={`Move ${player.name} up`} disabled={index === 0 || locked} onClick={() => movePlayer(index, -1)}><ArrowUp size={14} /></button><button type="button" title="Move down" aria-label={`Move ${player.name} down`} disabled={index === selectedPlayers.length - 1 || locked} onClick={() => movePlayer(index, 1)}><ArrowDown size={14} /></button></span>
-              </article>)}
-              {selectedPlayers.length === 0 && <div className="xi-formation-empty"><UserRound size={18} />Select squad members to create your formation.</div>}
+            <div className="xi-submit-guidance" aria-live="polite">
+              <span className={selectedIds.length >= minimumPlayers && selectedIds.length <= maximumPlayers ? 'is-ready' : ''}>{selectedIds.length >= minimumPlayers && selectedIds.length <= maximumPlayers ? '✓' : '•'} Select {minimumPlayers === maximumPlayers ? `${minimumPlayers} players` : `${minimumPlayers}–${maximumPlayers} players`}</span>
+              <span className={captainId && viceCaptainId && captainId !== viceCaptainId ? 'is-ready' : ''}>{captainId && viceCaptainId && captainId !== viceCaptainId ? '✓' : '•'} Set different captain and vice-captain</span>
+              {minKeepers > 0 && <span className={wicketkeeperId ? 'is-ready' : ''}>{wicketkeeperId ? '✓' : '•'} Choose a wicketkeeper</span>}
+              {(!allowCaptainWicketkeeper || !allowViceKeeper) && <span className={keeperRolesValid ? 'is-ready' : ''}>{keeperRolesValid ? '✓' : '•'} Follow captain / wicketkeeper rules</span>}
             </div>
-            <div className="xi-player-tools">
-              <label className="xi-search"><span>Search your squad</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Player name, country, role..." /></label>
-              <label className="xi-filter"><span>Role</span><select value={roleFilter} onChange={event => setRoleFilter(event.target.value)}><option value="all">All roles</option><option value="batter">Batters</option><option value="bowler">Bowlers</option><option value="all-rounder">All-rounders</option><option value="wicketkeeper">Wicketkeepers</option></select></label>
-            </div>
-            <div className="xi-squad-list">{filteredPlayers.map(player => {
-              const checked = selectedIds.includes(player.player_id)
-              const stats = player.format_stats
-              return <button type="button" className={`xi-squad-player${checked ? ' is-selected' : ''}`} key={player.player_id} aria-pressed={checked} disabled={locked || (!checked && selectedIds.length >= maximumPlayers)} onClick={() => togglePlayer(player.player_id)}>
-                <span className="xi-photo">{player.photo_url || getLocalPlayerPhoto(player.name) ? <img src={player.photo_url || getLocalPlayerPhoto(player.name) || ''} alt="" loading="lazy" /> : <UserRound size={22} />}</span>
-                <span className="xi-player-copy"><strong>{player.name}</strong><small><CountryFlag country={player.country} />{[player.country, player.role, player.speciality].filter(Boolean).join(' · ')}</small><small>{data.room.match_format} · {stats ? `${stats.matches ?? '—'} matches · ${stats.runs ?? 0} runs · ${stats.wickets ?? 0} wickets` : 'No verified stats for this format'}</small><small>Auction price {formatCurrency(player.purchase_price)}</small></span>
-                <span className="xi-checkmark">{checked ? <Check size={15} /> : '+'}</span>
-              </button>
-            })}</div>
             <div className="xi-actions">
               <Button variant="secondary" disabled={saving || locked || !data.readyForSelection || data.settings?.status !== 'open'} onClick={() => void save(false)}><Save size={15} />Save draft</Button>
-              <Button disabled={saving || locked || !data.readyForSelection || data.settings?.status !== 'open' || selectedIds.length < minimumPlayers || selectedIds.length > maximumPlayers || !captainId || !viceCaptainId || captainId === viceCaptainId || (minKeepers > 0 && !wicketkeeperId) || (!allowCaptainWicketkeeper && captainId === wicketkeeperId) || (!allowViceKeeper && viceCaptainId === wicketkeeperId)} onClick={() => void save(true)}><Check size={15} />Review and submit XI</Button>
+              <Button disabled={saving || !canSubmit} onClick={() => void save(true)}><Check size={15} />Review and submit XI</Button>
             </div>
-            <p className="xi-helper"><Clock3 size={13} /> Role rules are host-configured guidance. The database validates the final XI, player ownership, deadline, and captain selections.</p>
+            <p className="xi-helper"><Clock3 size={13} />The server checks all host rules, player ownership, deadline and final selections when you submit.</p>
           </section>
         </>}
     </div>

@@ -215,12 +215,17 @@ export async function getQueuedAuctionPlayerCount(roomId: string) {
   return count ?? 0
 }
 
-export async function placeAuctionBid(roomId: string, teamId: string, expectedAmount: number, requestId: string) {
+export async function placeAuctionBid(
+  roomId: string,
+  teamId: string,
+  requestId: string,
+  customAmount: number | null = null,
+) {
   const { error } = await client().rpc('place_auction_bid', {
     p_room_id: roomId,
     p_team_id: teamId,
-    p_expected_amount: expectedAmount,
     p_request_id: requestId,
+    p_custom_amount: customAmount,
   })
   if (error) throw error
 }

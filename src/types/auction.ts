@@ -40,6 +40,7 @@ export interface AuctionPlayer {
   reauction_discount_percent: number
   reauction_excluded_team_id: string | null
   reauction_original_base_price: number | null
+  unsold_reauctioned: boolean
   player: {
     id: string
     external_id: string | null

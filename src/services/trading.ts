@@ -117,7 +117,7 @@ export async function loadTradingRoom(roomId: string, userId: string): Promise<T
     auctionComplete: room.status === 'completed'
       && auctionResult.data?.status === 'completed'
       && (auctionPlayersResult.data?.length ?? 0) > 0
-      && auctionPlayersResult.data?.every(player => player.status === 'sold') === true,
+      && auctionPlayersResult.data?.every(player => ['sold', 'unsold', 'removed'].includes(player.status)) === true,
     teams: (teamsResult.data ?? []) as TradingTeam[],
     authorizedTeamIds: [
       ...(teamsResult.data ?? []).filter(team => team.owner_id === userId).map(team => team.id),

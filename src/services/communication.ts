@@ -89,14 +89,14 @@ export async function countUnreadMessages(
   userId: string,
   lastReadAt: string | null,
 ) {
-  if (!lastReadAt) return 0
   const table = channelType === 'room' ? 'room_messages' : 'team_messages'
   const scopeColumn = channelType === 'room' ? 'room_id' : 'team_id'
-  const { count, error } = await requireSupabase().from(table)
+  let query = requireSupabase().from(table)
     .select('id', { count: 'exact', head: true })
     .eq(scopeColumn, channelId)
-    .gt('created_at', lastReadAt)
     .or(`sender_id.neq.${userId},sender_id.is.null`)
+  if (lastReadAt) query = query.gt('created_at', lastReadAt)
+  const { count, error } = await query
   if (error) throw error
   return count ?? 0
 }

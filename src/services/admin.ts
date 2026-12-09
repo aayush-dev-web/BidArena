@@ -12,6 +12,7 @@ export type AdminAnnouncement = {
   message: string
   created_at: string
   expires_at: string | null
+  read_at?: string | null
 }
 
 function client() {
@@ -189,6 +190,23 @@ export async function getActiveAnnouncements(): Promise<AdminAnnouncement[]> {
   const { data, error } = await client().rpc('get_active_announcements')
   if (error) throw error
   return (data ?? []) as AdminAnnouncement[]
+}
+
+export async function getUserAnnouncements(): Promise<AdminAnnouncement[]> {
+  const { data, error } = await client().rpc('get_active_announcements_for_user')
+  if (error) throw error
+  return (data ?? []) as AdminAnnouncement[]
+}
+
+export async function getUnreadAnnouncementCount(): Promise<number> {
+  const { data, error } = await client().rpc('get_unread_announcement_count')
+  if (error) throw error
+  return Number(data ?? 0)
+}
+
+export async function markActiveAnnouncementsRead(): Promise<void> {
+  const { error } = await client().rpc('mark_active_announcements_read')
+  if (error) throw error
 }
 
 export async function getMyFeedback(userId: string): Promise<AdminRecord[]> {

@@ -106,6 +106,7 @@ export default function AuctionCommunication({
   const [error, setError] = useState('')
   const [roomUnread, setRoomUnread] = useState(0)
   const [teamUnread, setTeamUnread] = useState<Record<string, number>>({})
+  const [chatToast, setChatToast] = useState<{ sender: string; message: string; channelType: ChatChannelType; channelId: string } | null>(null)
   const [presenceUsers, setPresenceUsers] = useState<PresenceEntry[]>([])
   const [voiceRoom, setVoiceRoom] = useState<LiveKitRoom | null>(null)
   const [voiceState, setVoiceState] = useState<'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected'>('idle')
@@ -124,6 +125,7 @@ export default function AuctionCommunication({
   const previousMessageCount = useRef(0)
   const channelId = channelType === 'room' ? roomId : selectedTeamId
   const activeChatRef = useRef({ open, tab, channelType, channelId })
+  const chatToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const selectedTeam = teams.find(team => team.id === channelId)
   const availableTeams = useMemo(
     () => teams.filter(team => team.owner_id === userId || teamMemberTeamIds.includes(team.id)),
@@ -212,13 +214,13 @@ export default function AuctionCommunication({
     setLoadingMessages(true)
     setError('')
     try {
+      await markChatRead(channelType, channelId)
+      if (channelType === 'room') setRoomUnread(0)
+      else setTeamUnread(previous => ({ ...previous, [channelId]: 0 }))
       const result = await loadChatMessages(channelType, channelId)
       setMessages(result.messages)
       setHasOlderMessages(result.hasOlder)
       stickToBottom.current = true
-      await markChatRead(channelType, channelId)
-      if (channelType === 'room') setRoomUnread(0)
-      else setTeamUnread(previous => ({ ...previous, [channelId]: 0 }))
     } catch (reason) {
       setError(readableError(reason))
     } finally {
@@ -251,14 +253,31 @@ export default function AuctionCommunication({
   const refreshUnreadRef = useRef(refreshUnread)
   refreshUnreadRef.current = refreshUnread
 
-  const handleIncomingMessage = useCallback(async () => {
+  const handleIncomingMessage = useCallback(async (
+    payload: { new?: Record<string, unknown> },
+    incomingChannelType: ChatChannelType,
+    incomingChannelId: string,
+  ) => {
     const active = activeChatRef.current
-    if (active.open && active.tab === 'messages' && active.channelType === 'room' && active.channelId === roomId) {
+    const row = payload.new
+    const isIncomingUserMessage = row?.sender_id !== userId && row?.sender_id != null && row?.message_type !== 'system'
+    if (isIncomingUserMessage && !(active.open && active.tab === 'messages' && active.channelType === incomingChannelType && active.channelId === incomingChannelId)) {
+      const toast = {
+        sender: typeof row.sender_name === 'string' ? row.sender_name : 'New message',
+        message: typeof row.message === 'string' ? row.message : 'Open chat to view the message.',
+        channelType: incomingChannelType,
+        channelId: incomingChannelId,
+      }
+      setChatToast(toast)
+      if (chatToastTimerRef.current) clearTimeout(chatToastTimerRef.current)
+      chatToastTimerRef.current = setTimeout(() => setChatToast(null), 6000)
+    }
+    if (active.open && active.tab === 'messages' && active.channelType === incomingChannelType && active.channelId === incomingChannelId) {
       await loadInitialMessagesRef.current()
     } else {
       await refreshUnreadRef.current()
     }
-  }, [roomId])
+  }, [userId])
 
   const togglePanel = () => {
     setOpen(value => !value)
@@ -353,7 +372,15 @@ export default function AuctionCommunication({
   }
 
   const joinVoice = async () => {
-    if (!supabase || !channelId || voiceRoomRef.current) return
+    if (voiceRoomRef.current) return
+    if (!supabase) {
+      setVoiceError('Voice chat is unavailable because Supabase is not configured.')
+      return
+    }
+    if (!channelId) {
+      setVoiceError('Select a room or team channel before joining voice.')
+      return
+    }
     setVoiceState('connecting')
     setVoiceError('')
     let connectingRoom: LiveKitRoom | null = null
@@ -490,7 +517,7 @@ export default function AuctionCommunication({
     if (!supabase || !userId) return
     const client = supabase
     const roomChannel = client.channel(`bidarena-chat-room-${roomId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_messages', filter: `room_id=eq.${roomId}` }, () => void handleIncomingMessage())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_messages', filter: `room_id=eq.${roomId}` }, payload => void handleIncomingMessage(payload, 'room', roomId))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_restrictions', filter: `room_id=eq.${roomId}` }, () => {
         void refreshRestrictions()
       })
@@ -499,11 +526,7 @@ export default function AuctionCommunication({
       })
       .subscribe()
     const teamChannels = availableTeams.map(team => client.channel(`bidarena-chat-team-${team.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_messages', filter: `team_id=eq.${team.id}` }, () => {
-        const active = activeChatRef.current
-        if (active.open && active.tab === 'messages' && active.channelType === 'team' && active.channelId === team.id) void loadInitialMessagesRef.current()
-        else void refreshUnreadRef.current()
-      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'team_messages', filter: `team_id=eq.${team.id}` }, payload => void handleIncomingMessage(payload, 'team', team.id))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_members', filter: `team_id=eq.${team.id}` }, () => {
         const active = activeChatRef.current
         if (team.owner_id === userId || team.id === active.channelId) {
@@ -519,6 +542,10 @@ export default function AuctionCommunication({
       teamChannels.forEach(channel => void client.removeChannel(channel))
     }
   }, [availableTeams, handleIncomingMessage, refreshRestrictions, refreshTeamAccess, roomId, userId])
+
+  useEffect(() => () => {
+    if (chatToastTimerRef.current) clearTimeout(chatToastTimerRef.current)
+  }, [])
 
   useEffect(() => {
     if (!supabase || !userId) return
@@ -590,21 +617,6 @@ export default function AuctionCommunication({
       window.removeEventListener('orientationchange', updateTop)
     }
   }, [messages.length, open, tab])
-
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (document.visibilityState === 'hidden' && voiceRoomRef.current) {
-        void voiceRoomRef.current.localParticipant.setMicrophoneEnabled(false)
-          .then(() => {
-            const room = voiceRoomRef.current
-            if (room) updateVoiceParticipants(room, channelType, channelId)
-          })
-          .catch(reason => setVoiceError(getErrorMessage(reason)))
-      }
-    }
-    document.addEventListener('visibilitychange', handleVisibility)
-    return () => document.removeEventListener('visibilitychange', handleVisibility)
-  }, [channelId, channelType, updateVoiceParticipants])
 
   useEffect(() => () => {
     const room = voiceRoomRef.current
@@ -810,5 +822,20 @@ export default function AuctionCommunication({
       <span className="communication-online-dot is-online" /><Headphones size={14} />Voice connected · {voiceConnectedCount}
       <button type="button" onClick={() => { setOpen(true); setTab('voice') }}>Manage</button>
     </div>}
+    {chatToast && <button
+      type="button"
+      className="communication-chat-toast"
+      onClick={() => {
+        setChannelType(chatToast.channelType)
+        if (chatToast.channelType === 'team') setSelectedTeamId(chatToast.channelId)
+        setTab('messages')
+        setOpen(true)
+        setChatToast(null)
+      }}
+      aria-label={`${chatToast.sender}: ${chatToast.message}. Open chat`}
+    >
+      <MessageCircle size={16} />
+      <span><strong>{chatToast.sender}</strong><small>{chatToast.message}</small></span>
+    </button>}
   </>
 }

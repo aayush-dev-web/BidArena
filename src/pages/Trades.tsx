@@ -47,7 +47,7 @@ function tradingError(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'code' in error) {
     const code = error.code
     if (typeof code === 'string' && ['42P01', '42703', '42883', 'PGRST202', 'PGRST204'].includes(code)) {
-      return 'The trading database migration is missing or outdated. Apply supabase/migrations/202612070006_player_trading.sql, then reload this page.'
+      return 'The trading database migration is missing or outdated. Apply supabase/migrations/202612090003_open_trading_after_auction.sql, then reload this page.'
     }
   }
   return readableError(error)
@@ -343,7 +343,7 @@ export default function Trades() {
             <button type="button" className="trading-refresh" aria-label="Refresh trading data" onClick={() => void refresh()}><RefreshCw size={15} /></button>
           </div>
           <h2>{roomData.room.room_name}</h2>
-          <p>{activeWindow ? <>Time remaining: <strong className="trading-time-left">{formatRemaining(Date.parse(activeWindow.closes_at) - currentTime)}</strong> · Closes {new Date(activeWindow.closes_at).toLocaleString()}</> : roomData.auctionComplete ? 'The host can open the trading window after the auction.' : 'Trading unlocks only after every player has been sold to a team.'}</p>
+          <p>{activeWindow ? <>Time remaining: <strong className="trading-time-left">{formatRemaining(Date.parse(activeWindow.closes_at) - currentTime)}</strong> · Closes {new Date(activeWindow.closes_at).toLocaleString()}</> : !roomData.room.trading_enabled ? 'Trading is disabled for this room. Ask the host to enable it.' : roomData.auctionComplete ? 'Trading opens automatically after the auction. The host can reopen it if needed.' : 'Trading opens automatically when the auction is complete.'}</p>
           <div className="trading-metrics">
             <Metric icon={<ArrowLeftRight size={15} />} label="Completed" value={String(roomData.completedTrades.length)} />
             <Metric icon={<ArrowDownLeft size={15} />} label="Incoming" value={String(incomingOffers.length)} />
@@ -363,8 +363,10 @@ export default function Trades() {
               ? <button className="button button-secondary" disabled={saving} onClick={() => void runAction(async () => { await manageTradingWindow(roomData.room.id, 'close') })}>Close trading</button>
               : <button className="button button-primary" disabled={saving || !roomData.auctionComplete || !roomData.room.trading_enabled || duration < 5 || duration > 1440} onClick={() => void runAction(async () => { await configureRoomTrading(roomData.room.id, true, duration); await manageTradingWindow(roomData.room.id, 'open', duration) })}>Open trading</button>}
           </div>
-          {!roomData.auctionComplete && <small className="trading-muted">Sell every player in the auction before opening the trading window.</small>}
-          {roomData.reports.length > 0 && <div className="trading-reports"><h3>Reported trades</h3>{roomData.reports.map(report => {
+          {!roomData.auctionComplete && <small className="trading-muted">The auction must finish and at least two teams must be in the room.</small>}
+          <details className="trading-host-tools">
+            <summary>Reports and access controls</summary>
+            {roomData.reports.length > 0 && <div className="trading-reports"><h3>Reported trades</h3>{roomData.reports.map(report => {
             const offer = roomData.proposals.find(item => item.id === report.trade_id)
             return <div className="trading-report" key={report.id}><span>{offer ? offerLabel(offer) : 'Trade'} — {report.reason}</span><button type="button" disabled={saving} onClick={() => void runAction(async () => { await reviewTradeReport(report.id) })}>Review</button></div>
           })}</div>}
@@ -383,9 +385,10 @@ export default function Trades() {
             <div className="trading-report" key={offer.id}><span>{offerLabel(offer)} · {statusLabel(offer.status)}</span><small>{new Date(offer.created_at).toLocaleString()}</small></div>)}</div>}
           {roomData.activity.length > 0 && <div className="trading-reports"><h3>Recent trading activity</h3>{roomData.activity.slice(0, 8).map(item =>
             <div className="trading-report" key={item.id}><span>{activityLabel(item.action)}</span><small>{new Date(item.created_at).toLocaleString()}</small></div>)}</div>}
+          </details>
         </section>}
 
-        {!roomData.auctionComplete && <section className="panel trading-locked"><Clock3 size={19} /><div><strong>Trading unlocks after every player is sold</strong><p>All auction players must be sold to a team before the host can open trading. Ending the auction with unsold players does not unlock trading. Player ownership and budgets are rechecked on the server for every offer.</p></div></section>}
+        {!roomData.auctionComplete && <section className="panel trading-locked"><Clock3 size={19} /><div><strong>Trading opens when the auction is complete</strong><p>Unsold auction players are not tradable. Player ownership, available cash and squad limits are checked again by the server for every offer.</p></div></section>}
 
         <div className="trading-tabs" role="tablist" aria-label="Trading sections">
           {([
