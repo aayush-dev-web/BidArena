@@ -42,7 +42,13 @@
 }
 
 .trading-notifications,
+.trading-xi-callout {
+  align-items: stretch;
+  flex-direction: column;
+}
+
 .trading-overview,
+.trading-xi-callout,
 .trading-host-panel,
 .trading-section,
 .trading-locked {
@@ -100,6 +106,31 @@
   background:
     radial-gradient(ellipse at 100% 0, #c6f36a12, transparent 48%),
     #161d27;
+}
+
+.trading-xi-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-color: #b6ec5b55;
+  background: linear-gradient(110deg, #b6ec5b14, #151d25 72%);
+}
+
+.trading-xi-callout h2 {
+  margin: 4px 0;
+  color: #eef2e7;
+  font-size: 17px;
+}
+
+.trading-xi-callout p {
+  margin: 0;
+  color: #aab4bf;
+  font-size: 12px;
+}
+
+.trading-xi-callout > .button {
+  flex: 0 0 auto;
 }
 
 .trading-status-line {

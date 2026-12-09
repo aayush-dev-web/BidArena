@@ -352,6 +352,25 @@ export default function Trades() {
           </div>
         </section>
 
+        <section className="panel trading-xi-callout">
+          <div>
+            <span className="eyebrow">NEXT STEP</span>
+            <h2>Build your Playing XI</h2>
+            <p>
+              {activeWindow
+                ? 'Close the trading window before submitting your final lineup.'
+                : pendingOffers.length
+                  ? `Resolve the ${pendingOffers.length} pending trade offer${pendingOffers.length === 1 ? '' : 's'} before submitting your lineup.`
+                  : !roomData.auctionComplete
+                    ? 'Complete the auction before selecting your Playing XI.'
+                    : 'Select your players, batting order, captain, vice-captain, and wicketkeeper.'}
+            </p>
+          </div>
+          <Link className="button button-primary" to={`/rooms/${roomId}/playing-xi`}>
+            Build Playing XI <ArrowRight size={15} />
+          </Link>
+        </section>
+
         <RoomTeamVoting roomId={roomId} />
 
         {roomData.room.host_id === user?.id && <section className="panel trading-host-panel">
