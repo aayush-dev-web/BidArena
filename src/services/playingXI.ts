@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import type { PlayingXIData, TeamAnalysis, XIPlayer, XISelection, XISettings, XISubmission } from '../types/playingXI'
+import type { PlayingXIData, RoomTeamJudgment, TeamAnalysis, XIPlayer, XISelection, XISettings, XISubmission } from '../types/playingXI'
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured. Add the required environment variables and restart the app.')
@@ -22,7 +22,7 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     .eq('id', roomId).single()
   if (roomResult.error) throw roomResult.error
 
-  const [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult] = await Promise.all([
+  const [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult, judgmentResult] = await Promise.all([
     db.from('teams')
       .select('id,room_id,owner_id,team_name,logo_url,owner:profiles!teams_owner_id_fkey(full_name)')
       .eq('room_id', roomId).order('created_at'),
@@ -37,8 +37,9 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     db.from('auction_players').select('status').eq('room_id', roomId),
     db.from('trading_windows').select('id,status').eq('room_id', roomId),
     db.from('trade_proposals').select('id').eq('room_id', roomId).eq('status', 'pending').limit(1),
+    db.from('room_team_judgments').select('*').eq('room_id', roomId).eq('match_format', roomResult.data.match_format).maybeSingle(),
   ])
-  for (const result of [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult]) {
+  for (const result of [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult, judgmentResult]) {
     if (result.error) throw result.error
   }
   const teams = (teamsResult.data ?? []).map(team => ({
@@ -125,6 +126,7 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     submissions: submissionRows,
     analysis,
     roomAnalyses: (analysesResult.data ?? []).map(row => ({ ...row, team: one(row.team) })) as TeamAnalysis[],
+    roomJudgment: judgmentResult.data as RoomTeamJudgment | null,
     readyForSelection,
   }
 }
@@ -176,4 +178,32 @@ export async function requestTeamAnalysis(teamId: string): Promise<void> {
     throw error
   }
   if (data?.error) throw new Error(data.error)
+}
+
+export async function requestRoomTeamJudgment(roomId: string): Promise<RoomTeamJudgment> {
+  const { data, error } = await client().functions.invoke('room-team-judgment', { body: { room_id: roomId } })
+  if (error) {
+    const response = error.context
+    if (response instanceof Response) {
+      const body = await response.clone().text()
+      let detail = body
+      try {
+        const parsed: unknown = JSON.parse(body)
+        if (typeof parsed === 'object' && parsed !== null && 'error' in parsed && typeof parsed.error === 'string') {
+          detail = parsed.error
+        } else if (typeof parsed === 'object' && parsed !== null && 'message' in parsed && typeof parsed.message === 'string') {
+          detail = parsed.message
+        }
+      } catch {
+        detail = body
+      }
+      throw new Error(detail
+        ? `AI lineup judgment returned HTTP ${response.status}: ${detail}`
+        : `AI lineup judgment returned HTTP ${response.status}: ${error.message}`)
+    }
+    throw error
+  }
+  if (data?.error) throw new Error(data.error)
+  if (!data?.judgment) throw new Error('The server did not return an AI lineup judgment.')
+  return data.judgment as RoomTeamJudgment
 }

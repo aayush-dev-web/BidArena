@@ -8,8 +8,8 @@ import { formatCurrency, readableError } from '../lib/utils'
 import { supabase } from '../lib/supabase'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import CountryFlag from '../components/CountryFlag'
-import { loadPlayingXI, requestTeamAnalysis, savePlayingXI } from '../services/playingXI'
-import type { PlayingXIData, XIPlayer } from '../types/playingXI'
+import { loadPlayingXI, requestRoomTeamJudgment, requestTeamAnalysis, savePlayingXI } from '../services/playingXI'
+import type { PlayingXIData, RoomTeamJudgment, XIPlayer } from '../types/playingXI'
 import './PlayingXI.css'
 
 function playerHas(player: XIPlayer, role: string) {
@@ -20,6 +20,7 @@ export default function PlayingXI() {
   const { id = '' } = useParams()
   const { user } = useAuth()
   const [data, setData] = useState<PlayingXIData | null>(null)
+  const [roomJudgment, setRoomJudgment] = useState<RoomTeamJudgment | null>(null)
   const [teamId, setTeamId] = useState('')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [captainId, setCaptainId] = useState('')
@@ -29,6 +30,8 @@ export default function PlayingXI() {
   const [roleFilter, setRoleFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [judging, setJudging] = useState(false)
+  const [judgmentMessage, setJudgmentMessage] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -37,6 +40,7 @@ export default function PlayingXI() {
     try {
       const result = await loadPlayingXI(id, user.id, teamId || undefined)
       setData(result)
+      setRoomJudgment(result.roomJudgment)
       setTeamId(current => current || result.selectedTeam?.id || '')
       setError('')
     } catch (reason) {
@@ -54,6 +58,7 @@ export default function PlayingXI() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'playing_xi_submissions', filter: `room_id=eq.${id}` }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trading_windows', filter: `room_id=eq.${id}` }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trade_proposals', filter: `room_id=eq.${id}` }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_team_judgments', filter: `room_id=eq.${id}` }, () => void load())
       .subscribe()
     return () => { void db.removeChannel(channel) }
   }, [id, load])
@@ -123,8 +128,24 @@ export default function PlayingXI() {
       ? 'The submission deadline has passed.' : '',
   ].filter(Boolean)
   const canSubmit = submitBlockers.length === 0
+  const allLineupsSubmitted = Boolean(data && data.teams.length > 1 && data.teams.every(team =>
+    data.submissions.some(submission => submission.team_id === team.id && submission.status === 'submitted'),
+  ))
+  const showJudgmentBox = Boolean(data?.submission?.status === 'submitted' || roomJudgment)
 
   const refresh = () => { setLoading(true); void load() }
+  const retryJudgment = async () => {
+    setJudging(true)
+    setJudgmentMessage('')
+    try {
+      const judgment = await requestRoomTeamJudgment(id)
+      setRoomJudgment(judgment)
+    } catch (reason) {
+      setJudgmentMessage(readableError(reason))
+    } finally {
+      setJudging(false)
+    }
+  }
   const togglePlayer = (playerId: string) => {
     const removing = selectedIds.includes(playerId)
     setSelectedIds(current => removing
@@ -171,10 +192,20 @@ export default function PlayingXI() {
         } catch (reason) {
           analysisError = readableError(reason)
         }
+        setJudging(true)
+        setJudgmentMessage('')
+        try {
+          const judgment = await requestRoomTeamJudgment(id)
+          setRoomJudgment(judgment)
+        } catch (reason) {
+          setJudgmentMessage(readableError(reason))
+        } finally {
+          setJudging(false)
+        }
       }
       await load()
       setNotice(submit
-        ? 'Playing XI submitted successfully. View Squad rankings to see the analysis.'
+        ? 'Playing XI submitted successfully. The AI judgment panel below compares all team lineups.'
         : 'Playing XI draft saved.')
       if (analysisError) {
         setError(`Your XI was submitted, but team analysis failed: ${analysisError} Open Squad rankings to see details or retry.`)
@@ -192,11 +223,34 @@ export default function PlayingXI() {
     <div className="page-stack xi-page">
       <Link className="back-link" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link>
       <header className="xi-heading">
-        <div><span className="eyebrow">PHASE 5 · FINAL TEAM</span><h1>Playing <span>XI.</span></h1><p>{data.room.room_name} · {data.room.match_format} · Select your final side, then review its team analysis.</p></div>
+        <div><span className="eyebrow">PHASE 5 · FINAL TEAM</span><h1>Playing <span>XI.</span></h1><p>{data.room.room_name} · {data.room.match_format} · Submit your XI to trigger an AI comparison of every team lineup.</p></div>
         <Link className="button button-secondary" to={`/rooms/${id}/analysis`}><UsersRound size={16} /> AI team analysis</Link>
       </header>
       {error && <Alert>{error}<button type="button" className="text-button" onClick={refresh}>Retry</button></Alert>}
       {notice && <div className="xi-notice" role="status"><Check size={16} />{notice}</div>}
+      {showJudgmentBox && <section className="panel xi-ai-judgment" aria-live="polite">
+        <div className="xi-ai-judgment-heading">
+          <div><span className="eyebrow">AI JUDGMENT · ALL TEAM LINEUPS</span><h2>{roomJudgment ? `${roomJudgment.judgment_data.winner_team_name} is the AI-selected strongest XI` : 'Who has the strongest Playing XI?'}</h2></div>
+          {allLineupsSubmitted && !roomJudgment && <Button onClick={() => void retryJudgment()} loading={judging} disabled={judging}>Judge all lineups</Button>}
+        </div>
+        {roomJudgment
+          ? <>
+            <p className="xi-ai-verdict">{roomJudgment.judgment_data.judgment}</p>
+            <ol className="xi-ai-ranking">{roomJudgment.judgment_data.ranking.map(entry => (
+              <li key={entry.team_id} className={entry.team_id === roomJudgment.judgment_data.winner_team_id ? 'is-winner' : ''}>
+                <strong>#{entry.rank} {entry.team_name}</strong><span>{entry.reason}</span>
+              </li>
+            ))}</ol>
+            <small className="xi-ai-disclaimer">AI judgment compares submitted XI ratings and available verified statistics. It is an analysis, not a match result.</small>
+          </>
+          : judging
+            ? <p className="xi-ai-waiting">The AI is reviewing every submitted lineup and comparing the teams…</p>
+            : data.teams.length < 2
+              ? <p className="xi-ai-waiting">At least two teams are needed before AI can compare lineups.</p>
+            : allLineupsSubmitted
+              ? <p className="xi-ai-waiting">{judgmentMessage || 'All teams have submitted. Generate the AI judgment to see which XI is strongest.'}</p>
+              : <p className="xi-ai-waiting">{judgmentMessage || `Waiting for ${data.teams.length - data.submissions.filter(submission => submission.status === 'submitted').length} more team(s) to submit. The AI will compare all XIs after every team has submitted.`}</p>}
+      </section>}
       {data.teams.length === 0
         ? <section className="panel xi-empty"><UsersRound /><h2>No teams in this room</h2><p>Create a team before making a Playing XI.</p></section>
         : <>

@@ -71,14 +71,13 @@ export type TeamAnalysis = {
   analysis_data: {
     categories?: Record<string, {
       score: number
-      weight: number
       explanation: string
       strengths: string[]
       weaknesses: string[]
       contributors: Array<{ name: string; score: number }>
       dataQuality: 'good' | 'limited' | 'insufficient'
     }>
-    methodology?: { scoring_version?: string; weights?: Record<string, number>; statistics_format?: string; missing_statistics?: string; sample_adjustment?: string }
+    methodology?: { scoring_version?: string; statistics_format?: string; missing_statistics?: string; sample_adjustment?: string }
     data_quality?: { players_without_format_stats?: string[] }
     squad?: Array<{
       name: string
@@ -87,7 +86,7 @@ export type TeamAnalysis = {
         source_url: string | null
       } | null
     }>
-    narrative?: { overview?: string; strengths?: string[]; weaknesses?: string[]; balance?: string; suggestions?: string[]; player_contributions?: string[] }
+    narrative?: { judgment?: string; overview?: string; strengths?: string[]; weaknesses?: string[]; balance?: string; suggestions?: string[]; player_contributions?: string[] }
     ai_status?: 'generated' | 'not_configured' | 'failed'
     ai_error?: string | null
     selected_players?: number
@@ -96,6 +95,22 @@ export type TeamAnalysis = {
   scoring_version: string
   updated_at: string
   team?: { id: string; team_name: string; logo_url: string | null; owner?: { full_name: string } | null }
+}
+
+export type RoomTeamJudgment = {
+  room_id: string
+  match_format: MatchFormat
+  winner_team_id: string | null
+  judgment_data: {
+    winner_team_id: string
+    winner_team_name: string
+    judgment: string
+    ranking: Array<{ team_id: string; team_name: string; rank: number; reason: string }>
+    match_format: MatchFormat
+    team_count: number
+    judged_at: string
+  }
+  updated_at: string
 }
 
 export type PlayingXIData = {
@@ -110,5 +125,6 @@ export type PlayingXIData = {
   submissions: XISubmission[]
   analysis: TeamAnalysis | null
   roomAnalyses: TeamAnalysis[]
+  roomJudgment: RoomTeamJudgment | null
   readyForSelection: boolean
 }

@@ -147,10 +147,6 @@ function mean(values: Array<number | null>): number | null {
   return present.length ? Math.round(present.reduce((sum, value) => sum + value, 0) / present.length * 100) / 100 : null
 }
 
-function playerLabel(player: Player) {
-  return `${player.name} (${player.role}${player.speciality ? `, ${player.speciality}` : ''})`
-}
-
 function category(
   key: typeof categoryNames[number],
   weight: number,
@@ -269,7 +265,7 @@ async function generateGeminiNarrative(apiKey: string, model: string, report: Re
     body: JSON.stringify({
       systemInstruction: {
         parts: [{
-          text: 'You are a cricket analyst. Explain only the supplied deterministic scores and verified statistics. Never change scores, invent statistics, claim match outcomes, or suggest players outside the supplied squad. The available data is format-level and has no verified over-by-over powerplay or death-over splits; do not claim those phase-specific skills. Return JSON with string fields overview, strengths, weaknesses, balance, suggestions and player_contributions (array of strings).',
+          text: 'You are a cricket analyst. Give a clear overall judgment of this submitted team using only the supplied deterministic scores and verified statistics. Explain the evidence and uncertainty. Never change scores, invent statistics, claim match outcomes, or suggest players outside the supplied squad. The available data is format-level and has no verified over-by-over powerplay or death-over splits; do not claim those phase-specific skills. Return JSON with string fields judgment, overview, strengths, weaknesses, balance, suggestions and player_contributions (array of strings).',
         }],
       },
       contents: [{ role: 'user', parts: [{ text: JSON.stringify(report) }] }],
@@ -286,6 +282,7 @@ async function generateGeminiNarrative(apiKey: string, model: string, report: Re
     ? value.filter((item): item is string => typeof item === 'string').slice(0, 6).map(item => item.slice(0, 500))
     : []
   return {
+    judgment: stringValue(parsed.judgment),
     overview: stringValue(parsed.overview),
     strengths: listValue(parsed.strengths),
     weaknesses: listValue(parsed.weaknesses),
@@ -306,7 +303,7 @@ async function generateNarrative(apiKey: string, model: string, report: Record<s
       messages: [
         {
           role: 'system',
-          content: 'You are a cricket analyst. Explain only the supplied deterministic scores and verified statistics. Never change scores, invent statistics, claim match outcomes, or suggest players outside the supplied squad. The available data is format-level and has no verified over-by-over powerplay or death-over splits; do not claim those phase-specific skills. Return JSON with string fields overview, strengths, weaknesses, balance, suggestions and player_contributions (array of strings).',
+          content: 'You are a cricket analyst. Give a clear overall judgment of this submitted team using only the supplied deterministic scores and verified statistics. Explain the evidence and uncertainty. Never change scores, invent statistics, claim match outcomes, or suggest players outside the supplied squad. The available data is format-level and has no verified over-by-over powerplay or death-over splits; do not claim those phase-specific skills. Return JSON with string fields judgment, overview, strengths, weaknesses, balance, suggestions and player_contributions (array of strings).',
         },
         { role: 'user', content: JSON.stringify(report) },
       ],
@@ -322,6 +319,7 @@ async function generateNarrative(apiKey: string, model: string, report: Record<s
     ? value.filter((item): item is string => typeof item === 'string').slice(0, 6).map(item => item.slice(0, 500))
     : []
   return {
+    judgment: stringValue(parsed.judgment),
     overview: stringValue(parsed.overview),
     strengths: listValue(parsed.strengths),
     weaknesses: listValue(parsed.weaknesses),
@@ -340,11 +338,16 @@ Deno.serve(async request => {
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
     if (!supabaseUrl || !anonKey || !serviceKey) throw new Error('Team analysis service configuration is incomplete.')
-    const accessToken = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-    if (!accessToken) return jsonResponse(request, { error: 'Sign in to analyze your team' }, 401)
-    const userClient = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } })
-    const { data: { user }, error: authError } = await userClient.auth.getUser(accessToken)
-    if (authError || !user) return jsonResponse(request, { error: 'Your session is invalid. Sign in again.' }, 401)
+    const internalRequest = request.headers.get('x-internal-analysis') === serviceKey
+    let userId: string | null = null
+    if (!internalRequest) {
+      const accessToken = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+      if (!accessToken) return jsonResponse(request, { error: 'Sign in to analyze your team' }, 401)
+      const userClient = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } })
+      const { data: { user }, error: authError } = await userClient.auth.getUser(accessToken)
+      if (authError || !user) return jsonResponse(request, { error: 'Your session is invalid. Sign in again.' }, 401)
+      userId = user.id
+    }
     const input = await request.json()
     if (typeof input.team_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.team_id)) {
       return jsonResponse(request, { error: 'Invalid team identifier' }, 400)
@@ -356,30 +359,28 @@ Deno.serve(async request => {
       .eq('id', input.team_id).maybeSingle()
     if (teamError) throw teamError
     if (!team) return jsonResponse(request, { error: 'Team not found' }, 404)
-    const { data: manager, error: managerError } = await admin.from('team_members')
-      .select('user_id').eq('team_id', team.id).eq('user_id', user.id).maybeSingle()
-    if (managerError) throw managerError
-    if (team.owner_id !== user.id && !manager) return jsonResponse(request, { error: 'Only authorized team members can request its analysis' }, 403)
-    const { data: roomMembership, error: membershipError } = await admin.from('room_participants')
-      .select('id').eq('room_id', team.room_id).eq('user_id', user.id).maybeSingle()
-    if (membershipError) throw membershipError
-    if (!roomMembership) return jsonResponse(request, { error: 'Join this room before requesting analysis' }, 403)
+    if (!internalRequest) {
+      if (team.owner_id !== userId) return jsonResponse(request, { error: 'Only the team owner can request its analysis' }, 403)
+      const { data: roomMembership, error: membershipError } = await admin.from('room_participants')
+        .select('id').eq('room_id', team.room_id).eq('user_id', userId).maybeSingle()
+      if (membershipError) throw membershipError
+      if (!roomMembership) return jsonResponse(request, { error: 'Join this room before requesting analysis' }, 403)
+    }
 
     const room = relationOne(team.room)
     if (!room || room.status !== 'completed') return jsonResponse(request, { error: 'Complete the auction before analyzing a team' }, 409)
     const format = room.match_format as Format
-    const [submissionResult, purchasesResult, weightsResult, windowResult, pendingResult, auctionPlayersResult] = await Promise.all([
+    const [submissionResult, purchasesResult, windowResult, pendingResult, auctionPlayersResult, auctionStateResult] = await Promise.all([
       admin.from('playing_xi_submissions').select('id,status').eq('room_id', team.room_id).eq('team_id', team.id).maybeSingle(),
       admin.from('team_purchases')
         .select('player_id,purchase_price,player:players!team_purchases_player_id_fkey(id,name,country,role,speciality,bowling_style,player_format_stats(format,matches,batting_innings,runs,fours,sixes,centuries,half_centuries,batting_average,strike_rate,bowling_innings,wickets,bowling_average,economy_rate,data_source,source_url))')
         .eq('room_id', team.room_id).eq('team_id', team.id),
-      admin.from('analysis_weights').select('category,weight').eq('room_id', team.room_id).eq('match_format', format),
       admin.from('trading_windows').select('id,status').eq('room_id', team.room_id),
       admin.from('trade_proposals').select('id').eq('room_id', team.room_id).eq('status', 'pending').limit(1),
       admin.from('auction_players').select('status').eq('room_id', team.room_id),
       admin.from('auction_state').select('status').eq('room_id', team.room_id).maybeSingle(),
     ])
-    for (const result of [submissionResult, purchasesResult, weightsResult, windowResult, pendingResult, auctionPlayersResult, auctionStateResult]) {
+    for (const result of [submissionResult, purchasesResult, windowResult, pendingResult, auctionPlayersResult, auctionStateResult]) {
       if (result.error) throw result.error
     }
     if (!submissionResult.data || submissionResult.data.status !== 'submitted') {
@@ -392,13 +393,7 @@ Deno.serve(async request => {
       || auctionStateResult.data?.status !== 'completed') {
       return jsonResponse(request, { error: 'Close trading and complete all player sales before analysis' }, 409)
     }
-    const rawWeights = weightsResult.data ?? []
-    const weightTotal = rawWeights.reduce((sum, item) => sum + Number(item.weight), 0)
-    const savedWeights = Object.fromEntries(rawWeights.map(item => [item.category, Number(item.weight)])) as Record<string, number>
-    const hasCompleteWeights = rawWeights.length === categoryNames.length
-      && categoryNames.every(category => Number.isFinite(savedWeights[category]))
-      && Math.abs(weightTotal - 100) <= 0.001
-    const weights = hasCompleteWeights ? savedWeights : defaultWeights[format]
+    const weights = defaultWeights[format]
     const rowByPlayer = new Map((purchasesResult.data ?? []).map(item => [item.player_id, item]))
     const xiRowsResult = await admin.from('playing_xi_players')
       .select('player_id,batting_position,is_captain,is_vice_captain,is_wicketkeeper')
@@ -507,6 +502,7 @@ Deno.serve(async request => {
       })),
     }
     let narrative: Record<string, unknown> = {
+      judgment: `Statistical rating: ${overall}/100 for the submitted ${format} Playing XI. AI judgment is unavailable until an AI provider is configured.`,
       overview: `${team.team_name} has a deterministic ${format} squad rating of ${overall}/100 based on its submitted Playing XI.`,
       strengths: categoryNames.filter(key => categories[key].score >= 70).map(key => `${key.replaceAll('_', ' ')} is rated ${categories[key].score}/100.`),
       weaknesses: categoryNames.filter(key => categories[key].score < 45).map(key => `${key.replaceAll('_', ' ')} is rated ${categories[key].score}/100.`),
@@ -523,7 +519,7 @@ Deno.serve(async request => {
         if (geminiApiKey) {
           narrative = await generateGeminiNarrative(
             geminiApiKey,
-            Deno.env.get('GEMINI_MODEL') || 'gemini-4-hydrogen',
+            Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash',
             metrics,
           )
         } else {

@@ -101,7 +101,7 @@ export default function TeamAnalysisPage() {
       {error && <Alert>{error}<button type="button" className="text-button" onClick={() => { setLoading(true); void load() }}>Retry</button></Alert>}
 
       <section className="panel analysis-leaderboard">
-        <div className="analysis-section-heading"><div><span className="eyebrow">AI-ONLY TEAM COMPARISON</span><h2><BarChart3 size={18} /> Squad Strength Ratings</h2><p>Teams are ranked by their overall player-stat rating. AI provides team insights; the scores use verified statistics and are not votes or actual match results.</p></div></div>
+        <div className="analysis-section-heading"><div><span className="eyebrow">TEAM COMPARISON</span><h2><BarChart3 size={18} /> Squad Strength Ratings</h2><p>Ratings are calculated from verified statistics. After every team submits a Playing XI, AI compares the complete lineups and selects the strongest team.</p></div></div>
         <div className="analysis-controls">
           <label><span>Sort by</span><select value={sortBy} onChange={event => setSortBy(event.target.value as typeof sortBy)}>
             <option value="overall_score">Overall</option><option value="batting_score">Batting</option><option value="bowling_score">Bowling</option><option value="balance_score">Balance</option>
@@ -156,7 +156,7 @@ export default function TeamAnalysisPage() {
               <Score title="All-rounders" value={selectedAnalysis.all_rounder_score} />
               <Score title="Team balance" value={selectedAnalysis.balance_score} />
             </div>
-            <div className="analysis-report-overview"><strong>{selectedAnalysis.analysis_data.ai_status === 'generated' ? 'AI-generated team insights' : 'Team insights'}</strong><p>{narrative?.overview || `${selectedTeam?.team_name} is rated ${Number(selectedAnalysis.overall_score).toFixed(1)}/100 from its submitted ${data.room.match_format} Playing XI.`}</p>
+            <div className="analysis-report-overview"><strong>{selectedAnalysis.analysis_data.ai_status === 'generated' ? 'AI judgment' : 'AI judgment unavailable'}</strong><p>{narrative?.judgment || narrative?.overview || `${selectedTeam?.team_name} is rated ${Number(selectedAnalysis.overall_score).toFixed(1)}/100 from its submitted ${data.room.match_format} Playing XI.`}</p>
               {selectedAnalysis.analysis_data.ai_status !== 'generated' && <small>{selectedAnalysis.analysis_data.ai_status === 'failed'
                 ? `AI explanation could not be generated: ${selectedAnalysis.analysis_data.ai_error || 'provider error'}. Deterministic ratings remain available.`
                 : 'AI explanation is not configured. Deterministic ratings and their calculations are still available.'}</small>}
@@ -166,7 +166,7 @@ export default function TeamAnalysisPage() {
                 <header><strong>{categoryLabels[key] || key}</strong><span>{Number(item.score).toFixed(0)}<small>/100</small></span></header>
                 <div className="analysis-bar"><i style={{ width: `${Math.min(100, Math.max(0, item.score))}%` }} /></div>
                 <p>{item.explanation}</p>
-                <small className="analysis-weight">Weight {Number(item.weight).toFixed(1)}% · data {item.dataQuality}</small>
+                <small className="analysis-weight">Data quality: {item.dataQuality}</small>
                 {item.contributors.length > 0 && <div className="analysis-contributors">{item.contributors.map(person => <span key={person.name}>{person.name} <b>{Number(person.score).toFixed(0)}</b></span>)}</div>}
               </article>
             ))}</div>
@@ -181,7 +181,6 @@ export default function TeamAnalysisPage() {
               <p>{selectedAnalysis.analysis_data.methodology?.missing_statistics}</p>
               {(selectedAnalysis.analysis_data.data_quality?.players_without_format_stats?.length ?? 0) > 0
                 && <p>Missing {data.room.match_format} statistics: {selectedAnalysis.analysis_data.data_quality?.players_without_format_stats?.join(', ')}.</p>}
-              <div>{Object.entries(selectedAnalysis.analysis_data.methodology?.weights ?? {}).map(([key, value]) => <span key={key}>{categoryLabels[key] || key}: {value}%</span>)}</div>
               <h3>Known statistic sources</h3>
               {knownSources.length === 0
                 ? <p>Source metadata has not been recorded for these statistics.</p>

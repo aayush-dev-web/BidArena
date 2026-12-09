@@ -52,7 +52,6 @@
 }
 
 .xi-team-summary,
-.xi-host-settings,
 .xi-selection,
 .xi-gate,
 .xi-empty {
@@ -60,31 +59,6 @@
   border: 1px solid #ffffff12;
   border-radius: 14px;
   background: #161d27;
-}
-
-.xi-host-settings > summary {
-  margin: 0;
-  cursor: pointer;
-  list-style: none;
-}
-
-.xi-host-settings > summary::-webkit-details-marker {
-  display: none;
-}
-
-.xi-host-settings > summary::after {
-  content: '+';
-  color: #c6f36a;
-  font-size: 20px;
-  line-height: 1;
-}
-
-.xi-host-settings[open] > summary {
-  margin-bottom: 14px;
-}
-
-.xi-host-settings[open] > summary::after {
-  content: '−';
 }
 
 .xi-team-summary {
@@ -95,10 +69,8 @@
 }
 
 .xi-team-summary label,
-.xi-settings-grid label,
 .xi-lineup-controls label,
-.xi-player-tools label,
-.xi-weight-grid label {
+.xi-player-tools label {
   display: grid;
   gap: 6px;
   color: #aab4c0;
@@ -107,11 +79,9 @@
 }
 
 .xi-team-summary select,
-.xi-settings-grid input,
 .xi-lineup-controls select,
 .xi-player-tools input,
-.xi-player-tools select,
-.xi-weight-grid input {
+.xi-player-tools select {
   width: 100%;
   min-width: 0;
   min-height: 40px;
@@ -180,75 +150,10 @@
   color: #c6f36a;
 }
 
-.xi-section-heading > summary {
-  color: #c6f36a;
-}
-
-.xi-settings-grid,
-.xi-weight-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 11px;
-}
-
-.xi-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 13px 0;
-  color: #bec7d0;
-  font-size: 11px;
-}
-
-.xi-check input {
-  accent-color: #c6f36a;
-}
-
 .xi-actions {
   justify-content: flex-start;
   flex-wrap: wrap;
   margin-top: 15px;
-}
-
-.xi-status-list {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #ffffff12;
-  color: #b6c0cb;
-  font-size: 11px;
-}
-
-.xi-status-list strong {
-  width: 100%;
-  color: #e5e9ef;
-}
-
-.xi-status-list span {
-  padding: 5px 8px;
-  border: 1px solid #ffffff12;
-  border-radius: 7px;
-  background: #ffffff06;
-}
-
-.xi-weight-total {
-  color: #f0bf6a;
-  font-size: 12px;
-}
-
-.xi-weight-total.valid {
-  color: #c6f36a;
-}
-
-.xi-weight-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.xi-weight-grid input {
-  min-height: 35px;
 }
 
 .xi-selection {
@@ -604,12 +509,71 @@
   color: #97a2af;
 }
 
-@media (max-width: 760px) {
-  .xi-settings-grid,
-  .xi-weight-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.xi-ai-judgment {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #c6f36a38;
+  border-radius: 14px;
+  background: linear-gradient(140deg, #c6f36a0d, #161d27 58%);
+}
 
+.xi-ai-judgment-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.xi-ai-judgment-heading h2 {
+  margin: 5px 0 0;
+  color: #f0f3f5;
+  font: 750 18px var(--heading);
+}
+
+.xi-ai-verdict,
+.xi-ai-waiting {
+  margin: 0;
+  color: #d5dbe0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.xi-ai-ranking {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xi-ai-ranking li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #ffffff12;
+  border-radius: 9px;
+  background: #101721;
+}
+
+.xi-ai-ranking li.is-winner {
+  border-color: #c6f36a55;
+  background: #c6f36a0c;
+}
+
+.xi-ai-ranking strong {
+  color: #eaf1da;
+  font-size: 12px;
+}
+
+.xi-ai-ranking span,
+.xi-ai-disclaimer {
+  color: #98a4b0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
   .xi-squad-list {
     grid-template-columns: 1fr;
   }
@@ -658,12 +622,8 @@
     justify-content: center;
   }
 
-  .xi-settings-grid {
-    gap: 8px;
-  }
-
-  .xi-settings-grid input {
-    min-height: 42px;
+  .xi-ai-judgment-heading {
+    display: grid;
   }
 
   .xi-actions > .button {
