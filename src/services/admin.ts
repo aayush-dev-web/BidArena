@@ -233,8 +233,13 @@ export async function saveAdminPlayer(playerId: string | null, player: AdminPlay
   }
 }
 
-export async function deleteAdminPlayer(playerId: string): Promise<void> {
+export async function archiveAdminPlayer(playerId: string): Promise<void> {
   const { error } = await client().rpc('admin_delete_player', { p_player_id: playerId })
+  if (error) throw error
+}
+
+export async function restoreAdminPlayer(playerId: string): Promise<void> {
+  const { error } = await client().rpc('admin_restore_player', { p_player_id: playerId })
   if (error) throw error
 }
 

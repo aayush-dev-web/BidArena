@@ -8,6 +8,7 @@ import { formatCurrency, readableError } from '../lib/utils'
 import { supabase } from '../lib/supabase'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import CountryFlag from '../components/CountryFlag'
+import RoomTeamVoting from '../components/RoomTeamVoting'
 import { configureAnalysisWeights, configurePlayingXISettings, loadPlayingXI, requestTeamAnalysis, savePlayingXI } from '../services/playingXI'
 import type { PlayingXIData, XIPlayer } from '../types/playingXI'
 import './PlayingXI.css'
@@ -186,7 +187,10 @@ export default function PlayingXI() {
   const save = async (submit: boolean) => {
     if (!selectedTeam) return
     if (submit && !window.confirm(`Submit this Playing XI for ${selectedTeam.team_name}?\n\n${selectedPlayers.map((player, index) => `${index + 1}. ${player.name}`).join('\n')}\n\nCaptain: ${data?.purchases.find(player => player.player_id === captainId)?.name ?? 'Not selected'}\nVice-captain: ${data?.purchases.find(player => player.player_id === viceCaptainId)?.name ?? 'Not selected'}`)) return
-    await run(async () => {
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
       await savePlayingXI({
         roomId: id,
         teamId: selectedTeam.id,
@@ -196,8 +200,26 @@ export default function PlayingXI() {
         wicketkeeperId: wicketkeeperId || null,
         submit,
       })
-      if (submit) await requestTeamAnalysis(selectedTeam.id)
-    }, submit ? 'Playing XI submitted and deterministic analysis generated.' : 'Playing XI draft saved.')
+      let analysisError = ''
+      if (submit) {
+        try {
+          await requestTeamAnalysis(selectedTeam.id)
+        } catch (reason) {
+          analysisError = readableError(reason)
+        }
+      }
+      await load()
+      setNotice(submit
+        ? 'Playing XI submitted successfully. You can now vote for the best team below.'
+        : 'Playing XI draft saved.')
+      if (analysisError) {
+        setError(`Your XI was submitted, but squad analysis could not be generated: ${analysisError} You can retry from Squad rankings.`)
+      }
+    } catch (reason) {
+      setError(readableError(reason))
+    } finally {
+      setSaving(false)
+    }
   }
   const saveSettings = async (status: 'open' | 'closed') => {
     const roleRequirements = {
@@ -352,6 +374,7 @@ export default function PlayingXI() {
             </div>
             <p className="xi-helper"><Clock3 size={13} />The server checks all host rules, player ownership, deadline and final selections when you submit.</p>
           </section>
+          <RoomTeamVoting roomId={id} />
         </>}
     </div>
   )

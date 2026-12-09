@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Radio, Settings2 } from 'lucide-react'
 import { Alert } from '../components/UI'
 import { useAuth } from '../context/AuthContext'
 import { readableError } from '../lib/utils'
+import { supabase } from '../lib/supabase'
 import { getRoomDetails } from '../services/data'
 import type { AuctionRoom } from '../types'
 import RoomLobby from './RoomLobby'
@@ -12,8 +13,17 @@ import './Auction.css'
 export default function RoomLobbyRoute() {
   const { id = '' } = useParams()
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [room, setRoom] = useState<AuctionRoom | null>(null)
   const [error, setError] = useState('')
+
+  const refreshRoom = useCallback(() => {
+    void getRoomDetails(id).then(({ room: value }) => {
+      setRoom(value)
+      setError('')
+    }).catch(reason => setError(readableError(reason)))
+  }, [id])
+
   useEffect(() => {
     let active = true
     void getRoomDetails(id).then(({ room: value }) => {
@@ -23,6 +33,24 @@ export default function RoomLobbyRoute() {
     })
     return () => { active = false }
   }, [id])
+
+  useEffect(() => {
+    if (room?.status === 'live') {
+      navigate(`/rooms/${id}/auction`, { replace: true })
+    }
+  }, [id, navigate, room?.status])
+
+  useEffect(() => {
+    if (!id || room?.status !== 'waiting') return
+    const channel = supabase?.channel(`room-route-${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'auction_rooms', filter: `id=eq.${id}` }, refreshRoom)
+      .subscribe()
+    const interval = window.setInterval(refreshRoom, 5000)
+    return () => {
+      window.clearInterval(interval)
+      if (channel) void supabase?.removeChannel(channel)
+    }
+  }, [id, refreshRoom, room?.status])
 
   const isHost = room?.host_id === user?.id
   const target = room?.status === 'waiting' && isHost

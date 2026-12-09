@@ -13,9 +13,9 @@ import { readableError } from '../lib/utils'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import {
   createAdminAuction, createAdminTeam, deleteAdminAnnouncement, deleteAdminAuction,
-  deleteAdminPlayer, deleteAdminTeam, getAdminDashboardData, getAdminEntityOptions, manageAdminUser,
+  archiveAdminPlayer, deleteAdminTeam, getAdminDashboardData, getAdminEntityOptions, manageAdminUser,
   publishAdminAnnouncement, replyToFeedback, saveAdminPlayer, type AdminPlayerInput,
-  type AdminEntityOptions, type AdminRecord, type AdminSection,
+  restoreAdminPlayer, type AdminEntityOptions, type AdminRecord, type AdminSection,
 } from '../services/admin'
 import './Admin.css'
 
@@ -256,9 +256,13 @@ export default function AdminDashboard() {
                 () => saveAdminPlayer(playerId, player),
                 playerId ? 'Player updated.' : 'Player added.',
               )}
-              onDelete={playerId => runAdminMutation(
-                () => deleteAdminPlayer(playerId),
-                'Player deleted.',
+              onArchive={playerId => runAdminMutation(
+                () => archiveAdminPlayer(playerId),
+                'Player archived and removed from future auctions.',
+              )}
+              onRestore={playerId => runAdminMutation(
+                () => restoreAdminPlayer(playerId),
+                'Player restored to the active catalog.',
               )}
             />}
             {['auctions', 'teams', 'audit'].includes(section) && (
@@ -497,7 +501,7 @@ type PlayerDraft = {
 const emptyPlayerDraft: PlayerDraft = { name: '', country: '', age: '', battingHand: '', bowlingStyle: '', role: 'Batter', speciality: '', basePrice: '500000', photoUrl: '', photoFile: null }
 
 function PlayerManagement({
-  rows, total, page, pageSize, onPageChange, loading, busy, onSave, onDelete,
+  rows, total, page, pageSize, onPageChange, loading, busy, onSave, onArchive, onRestore,
 }: {
   rows: AdminRecord[]
   total: number
@@ -507,7 +511,8 @@ function PlayerManagement({
   loading: boolean
   busy: boolean
   onSave: (playerId: string | null, player: AdminPlayerInput) => Promise<boolean>
-  onDelete: (playerId: string) => Promise<boolean>
+  onArchive: (playerId: string) => Promise<boolean>
+  onRestore: (playerId: string) => Promise<boolean>
 }) {
   const [draft, setDraft] = useState<PlayerDraft>(emptyPlayerDraft)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -607,17 +612,13 @@ function PlayerManagement({
       setDraft(emptyPlayerDraft)
     }
   }
-  const deletePlayer = async (playerId: string) => {
-    const deleted = await onDelete(playerId)
-    if (deleted && rows.length === 1 && page > 0) onPageChange(page - 1)
-  }
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const firstPlayer = total === 0 ? 0 : page * pageSize + 1
   const lastPlayer = Math.min(total, (page + 1) * pageSize)
 
   return <div className="admin-management-stack">
     <section className="admin-card">
-      <div className="admin-card-heading"><div><span className="eyebrow">PLAYER CATALOG</span><h2>Player management</h2><p>Add players or edit their profile, photo, age, batting hand, bowling style, role, speciality, country, and base price.</p></div>
+      <div className="admin-card-heading"><div><span className="eyebrow">PLAYER CATALOG</span><h2>Player management</h2><p>Add or edit player profiles. Archive players to remove them from future auctions while preserving auction and team history.</p></div>
         <Button type="button" onClick={() => {
           if (formOpen) {
             revokePreview()
@@ -645,15 +646,19 @@ function PlayerManagement({
       </form>}
     </section>
     <section className="admin-card admin-table-card">
-      <div className="admin-card-heading"><div><span className="eyebrow">FULL PLAYER CATALOG</span><h2>{total.toLocaleString()} players</h2><p>Showing {firstPlayer.toLocaleString()}–{lastPlayer.toLocaleString()} of {total.toLocaleString()}. Search the full catalog above; every listed profile can be edited.</p></div></div>
+      <div className="admin-card-heading"><div><span className="eyebrow">FULL PLAYER CATALOG</span><h2>{total.toLocaleString()} players</h2><p>Showing {firstPlayer.toLocaleString()}–{lastPlayer.toLocaleString()} of {total.toLocaleString()}. Archived players remain visible here and can be restored.</p></div></div>
       {loading && <div className="admin-table-loading">Updating results…</div>}
-      {rows.length === 0 ? <EmptyState icon={<Search />} title="No players found" text="Try another search or add a player." /> : <div className="admin-table-scroll"><table><thead><tr><th>Photo</th><th>Player</th><th>Country</th><th>Age</th><th>Batting hand</th><th>Bowling style</th><th>Role</th><th>Speciality</th><th>Formats</th><th>Base price</th><th>Actions</th></tr></thead><tbody>
+      {rows.length === 0 ? <EmptyState icon={<Search />} title="No players found" text="Try another search or add a player." /> : <div className="admin-table-scroll"><table><thead><tr><th>Photo</th><th>Player</th><th>Country</th><th>Age</th><th>Batting hand</th><th>Bowling style</th><th>Role</th><th>Speciality</th><th>Formats</th><th>Base price</th><th>Status</th><th>Actions</th></tr></thead><tbody>
         {rows.map(row => {
           const photoUrl = (typeof row.photo_url === 'string' ? row.photo_url : '') || getLocalPlayerPhoto(String(row.name ?? ''))
+          const isActive = row.is_active !== false
           return <tr key={display(row.id)}>
           <td><span className="admin-player-thumbnail">{photoUrl ? <img src={photoUrl} alt={`${display(row.name)} portrait`} loading="lazy" /> : <UsersRound size={17} />}</span></td>
           <td>{display(row.name)}</td><td>{display(row.country)}</td><td>{display(row.age)}</td><td>{display(row.batting_hand)}</td><td>{display(row.bowling_style)}</td><td>{display(row.role)}</td><td>{display(row.speciality)}</td><td>{display(row.formats_count)}</td><td>{display(row.base_price)}</td>
-          <td><div className="admin-row-actions"><button type="button" onClick={() => startEdit(row)} disabled={busy}><Pencil size={14} />Edit</button><button type="button" className="is-danger" onClick={() => { if (window.confirm(`Delete ${display(row.name)}? Players already used in auction or team history cannot be deleted.`)) void deletePlayer(String(row.id)) }} disabled={busy}><Trash2 size={14} />Delete</button></div></td>
+          <td><span className={`admin-status-pill is-${isActive ? 'active' : 'archived'}`}>{isActive ? 'Active' : 'Archived'}</span></td>
+          <td><div className="admin-row-actions"><button type="button" onClick={() => startEdit(row)} disabled={busy}><Pencil size={14} />Edit</button>{isActive
+            ? <button type="button" className="is-danger" onClick={() => { if (window.confirm(`Archive ${display(row.name)}? This removes the player from future auctions while preserving all existing history.`)) void onArchive(String(row.id)) }} disabled={busy}><Trash2 size={14} />Archive</button>
+            : <button type="button" onClick={() => void onRestore(String(row.id))} disabled={busy}><UserRoundCheck size={14} />Restore</button>}</div></td>
         </tr>})}
       </tbody></table></div>}
       {total > pageSize && <nav className="admin-player-pagination" aria-label="Player result pages">

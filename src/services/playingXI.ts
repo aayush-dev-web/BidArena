@@ -113,7 +113,7 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
   const auctionComplete = roomResult.data.status === 'completed'
     && auctionStateResult.data?.status === 'completed'
     && (auctionPlayersResult.data?.length ?? 0) > 0
-    && auctionPlayersResult.data?.every(player => player.status === 'sold') === true
+    && auctionPlayersResult.data?.every(player => ['sold', 'unsold', 'removed'].includes(player.status)) === true
   const readyForSelection = auctionComplete
     && !(tradingWindowsResult.data ?? []).some(window => window.status === 'open')
     && (!roomResult.data.trading_enabled || (tradingWindowsResult.data ?? []).some(window => window.status === 'closed'))

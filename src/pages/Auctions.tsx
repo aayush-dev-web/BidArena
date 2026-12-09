@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { PageLoading } from '../components/Layout'
 import { Alert } from '../components/UI'
+import { supabase } from '../lib/supabase'
 import { getDashboardData } from '../services/data'
 import type { AuctionRoom } from '../types'
 
@@ -32,6 +33,18 @@ export default function Auctions() {
   }, [user])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (!supabase || !user) return
+    const db = supabase
+    const channel = db.channel(`auction-list-${user.id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'auction_rooms' }, () => void load())
+      .subscribe()
+    const interval = window.setInterval(() => void load(), 12000)
+    return () => {
+      window.clearInterval(interval)
+      void db.removeChannel(channel)
+    }
+  }, [load, user])
   const retry = () => { setLoading(true); void load() }
 
   if (loading) return <PageLoading label="Loading your auctions..." />
