@@ -1,0 +1,370 @@
+alter table public.room_participants
+  add column if not exists is_spectator boolean not null default false;
+
+update public.room_participants participant
+set is_spectator = true
+from public.auction_rooms room
+where room.id = participant.room_id
+  and room.status in ('live', 'completed')
+  and not exists (
+    select 1 from public.teams team
+    where team.room_id = participant.room_id and team.owner_id = participant.user_id
+  );
+
+create or replace function public.join_auction_room(p_room_code text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  target public.auction_rooms%rowtype;
+  current_user_id uuid := auth.uid();
+begin
+  if current_user_id is null then raise exception 'Sign in to join a room'; end if;
+
+  select * into target from public.auction_rooms
+  where room_code = upper(trim(p_room_code))
+  for update;
+  if not found then raise exception 'No room found with that code'; end if;
+
+  if exists (
+    select 1 from public.room_participants
+    where room_id = target.id and user_id = current_user_id
+  ) then
+    return target.id;
+  end if;
+  if target.status not in ('waiting', 'live') then
+    raise exception 'This auction has already completed';
+  end if;
+  if target.status = 'waiting'
+    and (select count(*) from public.room_participants where room_id = target.id) >= target.max_teams then
+    raise exception 'This room has reached its participant capacity';
+  end if;
+
+  insert into public.room_participants(room_id, user_id, is_spectator)
+  values (target.id, current_user_id, target.status = 'live');
+  return target.id;
+end;
+$$;
+revoke all on function public.join_auction_room(text) from public, anon;
+grant execute on function public.join_auction_room(text) to authenticated;
+
+create function public.mark_teamless_room_participants_spectators()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.room_participants participant
+  set is_spectator = true
+  where participant.room_id = new.id
+    and not exists (
+      select 1 from public.teams team
+      where team.room_id = new.id and team.owner_id = participant.user_id
+    );
+  return new;
+end;
+$$;
+revoke all on function public.mark_teamless_room_participants_spectators() from public, anon, authenticated;
+
+create trigger auction_rooms_mark_spectators
+after update of status on public.auction_rooms
+for each row
+when (old.status = 'waiting' and new.status = 'live')
+execute function public.mark_teamless_room_participants_spectators();
+
+create or replace function public.start_auction_countdown(p_room_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  room_row public.auction_rooms%rowtype;
+  state_row public.auction_state%rowtype;
+begin
+  if auth.uid() is null or not public.is_room_host(p_room_id) then
+    raise exception 'Only the room host can start the player countdown';
+  end if;
+
+  select * into room_row from public.auction_rooms where id = p_room_id for update;
+  if not found or room_row.status <> 'live' then
+    raise exception 'This room does not have a live auction';
+  end if;
+  select * into state_row from public.auction_state where room_id = p_room_id for update;
+  if not found or state_row.status <> 'ready' or state_row.current_player_id is null then
+    raise exception 'The auction is not waiting for a player introduction';
+  end if;
+  if not exists (
+    select 1 from public.auction_players
+    where id = state_row.current_player_id
+      and room_id = p_room_id
+      and status = 'queued'
+  ) then
+    raise exception 'The announced player is no longer queued';
+  end if;
+
+  update public.auction_players
+  set status = 'live'
+  where id = state_row.current_player_id and room_id = p_room_id and status = 'queued';
+  update public.auction_state
+  set status = 'live',
+      countdown_ends_at = clock_timestamp() + make_interval(secs => room_row.countdown_seconds),
+      paused_remaining_seconds = null,
+      updated_at = now()
+  where room_id = p_room_id;
+end;
+$$;
+revoke all on function public.start_auction_countdown(uuid) from public, anon;
+grant execute on function public.start_auction_countdown(uuid) to authenticated;
+
+create function public.prevent_spectator_auction_bids()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1 from public.room_participants participant
+    where participant.room_id = new.room_id
+      and participant.user_id = new.bidder_id
+      and participant.is_spectator
+  ) then
+    raise exception 'Spectators can watch the auction but cannot bid';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.prevent_spectator_auction_bids() from public, anon, authenticated;
+
+create trigger bids_block_spectators
+before insert on public.bids
+for each row
+execute function public.prevent_spectator_auction_bids();
+
+create table public.weekly_auction_points (
+  id uuid primary key default gen_random_uuid(),
+  week_start date not null,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  room_id uuid not null references public.auction_rooms(id) on delete cascade,
+  team_id uuid not null references public.teams(id) on delete cascade,
+  points numeric(6, 2) not null check (points between 0 and 100),
+  created_at timestamptz not null default clock_timestamp(),
+  unique (room_id, team_id)
+);
+create index weekly_auction_points_leaderboard_idx
+  on public.weekly_auction_points(week_start, user_id, points desc);
+
+create table public.weekly_auction_awards (
+  week_start date primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  points numeric(10, 2) not null,
+  award_reason text not null check (award_reason in ('threshold', 'week_end')),
+  awarded_at timestamptz not null default clock_timestamp()
+);
+
+alter table public.weekly_auction_points enable row level security;
+alter table public.weekly_auction_awards enable row level security;
+revoke all on public.weekly_auction_points, public.weekly_auction_awards from public, anon, authenticated;
+
+create function public.record_weekly_auction_points(p_room_id uuid, p_team_id uuid, p_score numeric)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  team_owner uuid;
+  room_status text;
+  room_updated_at timestamptz;
+  submission_status text;
+  scoring_week date := date_trunc('week', clock_timestamp())::date;
+  owner_weekly_points numeric(10, 2);
+begin
+  select team.owner_id, room.status, room.updated_at
+  into team_owner, room_status, room_updated_at
+  from public.teams team
+  join public.auction_rooms room on room.id = team.room_id
+  where team.id = p_team_id and team.room_id = p_room_id;
+  if not found
+    or room_status <> 'completed'
+    or room_updated_at < date_trunc('week', clock_timestamp()) then
+    return;
+  end if;
+
+  select submission.status into submission_status
+  from public.playing_xi_submissions submission
+  where submission.room_id = p_room_id and submission.team_id = p_team_id;
+  if submission_status is distinct from 'submitted' then return; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(scoring_week::text || ':' || team_owner::text, 0));
+  insert into public.weekly_auction_points(week_start, user_id, room_id, team_id, points)
+  values (scoring_week, team_owner, p_room_id, p_team_id, round(p_score, 2))
+  on conflict (room_id, team_id) do nothing;
+
+  select coalesce(sum(point.points), 0)
+  into owner_weekly_points
+  from public.weekly_auction_points point
+  where point.week_start = scoring_week and point.user_id = team_owner;
+
+  if owner_weekly_points >= 10000 then
+    insert into public.weekly_auction_awards(week_start, user_id, points, award_reason)
+    values (scoring_week, team_owner, owner_weekly_points, 'threshold')
+    on conflict (week_start) do nothing;
+  end if;
+end;
+$$;
+revoke all on function public.record_weekly_auction_points(uuid, uuid, numeric) from public, anon, authenticated;
+
+create function public.award_weekly_auction_points()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.record_weekly_auction_points(new.room_id, new.team_id, new.overall_score);
+  return new;
+end;
+$$;
+revoke all on function public.award_weekly_auction_points() from public, anon, authenticated;
+
+create trigger team_analysis_awards_weekly_points
+after insert or update on public.team_analysis
+for each row
+execute function public.award_weekly_auction_points();
+
+create function public.award_completed_room_weekly_points()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  analysis_row record;
+begin
+  if new.status = 'completed' and old.status is distinct from new.status then
+    for analysis_row in
+      select analysis.room_id, analysis.team_id, analysis.overall_score
+      from public.team_analysis analysis
+      where analysis.room_id = new.id
+      order by analysis.team_id
+    loop
+      perform public.record_weekly_auction_points(
+        analysis_row.room_id,
+        analysis_row.team_id,
+        analysis_row.overall_score
+      );
+    end loop;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.award_completed_room_weekly_points() from public, anon, authenticated;
+
+create trigger auction_rooms_award_weekly_points
+after update of status on public.auction_rooms
+for each row
+when (new.status = 'completed' and old.status is distinct from new.status)
+execute function public.award_completed_room_weekly_points();
+
+do $$
+declare
+  analysis_row record;
+begin
+  for analysis_row in
+    select analysis.room_id, analysis.team_id, analysis.overall_score
+    from public.team_analysis analysis
+    join public.auction_rooms room on room.id = analysis.room_id
+    where room.status = 'completed'
+      and room.updated_at >= date_trunc('week', clock_timestamp())
+    order by analysis.room_id, analysis.team_id
+  loop
+    perform public.record_weekly_auction_points(
+      analysis_row.room_id,
+      analysis_row.team_id,
+      analysis_row.overall_score
+    );
+  end loop;
+end;
+$$;
+
+create function public.get_weekly_auction_leaderboard()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_week date := date_trunc('week', current_date)::date;
+  previous_week date := date_trunc('week', current_date)::date - 7;
+  last_week_winner record;
+begin
+  if auth.uid() is null then raise exception 'Sign in to view the auction leaderboard'; end if;
+
+  if not exists (
+    select 1 from public.weekly_auction_awards where week_start = previous_week
+  ) then
+    select point.user_id, sum(point.points) as points
+    into last_week_winner
+    from public.weekly_auction_points point
+    where point.week_start = previous_week
+    group by point.user_id
+    order by sum(point.points) desc, point.user_id
+    limit 1;
+    if found then
+      insert into public.weekly_auction_awards(week_start, user_id, points, award_reason)
+      values (previous_week, last_week_winner.user_id, last_week_winner.points, 'week_end')
+      on conflict (week_start) do nothing;
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'week_start', current_week,
+    'leaderboard', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'user_id', totals.user_id,
+        'full_name', profile.full_name,
+        'username', profile.username,
+        'points', totals.points
+      ) order by totals.points desc, profile.full_name, totals.user_id)
+      from (
+        select point.user_id, sum(point.points)::numeric(10, 2) as points
+        from public.weekly_auction_points point
+        where point.week_start = current_week
+        group by point.user_id
+      ) totals
+      join public.profiles profile on profile.id = totals.user_id
+    ), '[]'::jsonb),
+    'weekly_winner', (
+      select jsonb_build_object(
+        'user_id', award.user_id,
+        'full_name', profile.full_name,
+        'points', award.points,
+        'reason', award.award_reason,
+        'week_start', award.week_start
+      )
+      from public.weekly_auction_awards award
+      join public.profiles profile on profile.id = award.user_id
+      where award.week_start = current_week
+    ),
+    'previous_winner', (
+      select jsonb_build_object(
+        'user_id', award.user_id,
+        'full_name', profile.full_name,
+        'points', award.points,
+        'reason', award.award_reason,
+        'week_start', award.week_start
+      )
+      from public.weekly_auction_awards award
+      join public.profiles profile on profile.id = award.user_id
+      where award.week_start = previous_week
+    )
+  );
+end;
+$$;
+revoke all on function public.get_weekly_auction_leaderboard() from public, anon;
+grant execute on function public.get_weekly_auction_leaderboard() to authenticated;

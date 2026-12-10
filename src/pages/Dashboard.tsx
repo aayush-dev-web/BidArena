@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, DoorOpen, Plus, Shield, Trophy, UsersRound, Zap } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, DoorOpen, Medal, Plus, Shield, Trophy, UsersRound, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Alert, Button } from '../components/UI'
@@ -8,6 +8,7 @@ import { formatCurrency, readableError } from '../lib/utils'
 import { deleteMyAuctionHistory, getMyAuctionHistory, type UserAuctionHistory } from '../services/auctionHistory'
 import { getDashboardData } from '../services/data'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
+import { getWeeklyAuctionLeaderboard, type WeeklyAuctionLeaderboard } from '../services/weeklyAuctionLeaderboard'
 import type { AuctionRoom, Team } from '../types'
 
 export default function Dashboard() {
@@ -15,10 +16,12 @@ export default function Dashboard() {
   const [rooms, setRooms] = useState<AuctionRoom[]>([])
   const [teams, setTeams] = useState<Team[]>([])
   const [auctionHistory, setAuctionHistory] = useState<UserAuctionHistory[]>([])
+  const [weeklyLeaderboard, setWeeklyLeaderboard] = useState<WeeklyAuctionLeaderboard | null>(null)
   const [loading, setLoading] = useState(true)
   const [deletingHistoryId, setDeletingHistoryId] = useState('')
   const [error, setError] = useState('')
   const [historyError, setHistoryError] = useState('')
+  const [leaderboardError, setLeaderboardError] = useState('')
 
   const load = useCallback(async () => {
     if (!user) return
@@ -28,6 +31,9 @@ export default function Dashboard() {
         getMyAuctionHistory()
           .then(history => { setAuctionHistory(history); setHistoryError('') })
           .catch(reason => setHistoryError(`Auction history could not be loaded: ${readableError(reason)}`)),
+        getWeeklyAuctionLeaderboard()
+          .then(result => { setWeeklyLeaderboard(result); setLeaderboardError('') })
+          .catch(reason => setLeaderboardError(`Weekly leaderboard could not be loaded: ${readableError(reason)}`)),
       ])
       setRooms(data.rooms)
       setTeams(data.teams)
@@ -91,6 +97,27 @@ export default function Dashboard() {
           <span className="home-stat-copy"><small>YOUR TEAMS</small><strong>{teams.length}</strong><span>Franchises across rooms</span></span>
           <ArrowUpRight className="home-stat-arrow" size={16} />
         </Link>
+      </section>
+
+      <section className="home-weekly-leaderboard">
+        <div className="home-section-heading">
+          <div><span className="eyebrow">WEEKLY CHALLENGE</span><h2><Medal size={17} /> Auction player of the week</h2></div>
+          <span className="home-history-count">First to 10,000 points wins</span>
+        </div>
+        {leaderboardError && <Alert>{leaderboardError}</Alert>}
+        {weeklyLeaderboard?.weekly_winner
+          ? <div className="home-weekly-winner"><Trophy size={18} /><span><strong>{weeklyLeaderboard.weekly_winner.full_name}</strong><small>{weeklyLeaderboard.weekly_winner.reason === 'threshold' ? 'Reached 10,000 points first' : 'Top scorer at week end'}</small></span><b>{Number(weeklyLeaderboard.weekly_winner.points).toLocaleString()} pts</b></div>
+          : <p className="home-weekly-note">Team owners earn points equal to their submitted XI rating after each completed auction. The top scorer at week end wins if nobody reaches 10,000 first.</p>}
+        {weeklyLeaderboard?.leaderboard.length
+          ? <ol className="home-weekly-list">{weeklyLeaderboard.leaderboard.slice(0, 5).map((standing, index) => (
+            <li key={standing.user_id}>
+              <span className="home-weekly-rank">#{index + 1}</span>
+              <span className="home-weekly-name">{standing.full_name}</span>
+              <strong>{Number(standing.points).toLocaleString()} pts</strong>
+            </li>
+          ))}</ol>
+          : !leaderboardError && <p className="home-weekly-note">No points have been awarded this week yet. Submit a Playing XI after a completed auction to earn points.</p>}
+        {weeklyLeaderboard?.previous_winner && <p className="home-previous-winner">Last week: <strong>{weeklyLeaderboard.previous_winner.full_name}</strong> · {Number(weeklyLeaderboard.previous_winner.points).toLocaleString()} points</p>}
       </section>
 
       <section className="home-action-section">

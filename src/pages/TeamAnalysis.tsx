@@ -67,7 +67,8 @@ export default function TeamAnalysisPage() {
   const selectedAnalysis = data?.roomAnalyses.find(item => item.team_id === teamId) ?? null
   const selectedTeam = data?.teams.find(team => team.id === teamId) ?? null
   const canRequest = Boolean(data?.authorizedTeamIds.includes(teamId) && data?.submission?.status === 'submitted')
-  const narrative = selectedAnalysis?.analysis_data?.narrative
+  const aiGenerated = selectedAnalysis?.analysis_data.ai_status === 'generated'
+  const narrative = aiGenerated ? selectedAnalysis?.analysis_data?.narrative : undefined
   const knownSources = (selectedAnalysis?.analysis_data.squad ?? []).flatMap(player => {
     const source = player.format_statistics?.data_source?.trim() || ''
     const sourceUrl = safeHttpUrl(player.format_statistics?.source_url)
@@ -156,10 +157,12 @@ export default function TeamAnalysisPage() {
               <Score title="All-rounders" value={selectedAnalysis.all_rounder_score} />
               <Score title="Team balance" value={selectedAnalysis.balance_score} />
             </div>
-            <div className="analysis-report-overview"><strong>{selectedAnalysis.analysis_data.ai_status === 'generated' ? 'AI judgment' : 'AI judgment unavailable'}</strong><p>{narrative?.judgment || narrative?.overview || `${selectedTeam?.team_name} is rated ${Number(selectedAnalysis.overall_score).toFixed(1)}/100 from its submitted ${data.room.match_format} Playing XI.`}</p>
-              {selectedAnalysis.analysis_data.ai_status !== 'generated' && <small>{selectedAnalysis.analysis_data.ai_status === 'failed'
-                ? `AI explanation could not be generated: ${selectedAnalysis.analysis_data.ai_error || 'provider error'}. Deterministic ratings remain available.`
-                : 'AI explanation is not configured. Deterministic ratings and their calculations are still available.'}</small>}
+            <div className="analysis-report-overview"><strong>{aiGenerated ? 'AI judgment' : 'AI judgment unavailable'}</strong><p>{aiGenerated
+              ? narrative?.judgment || narrative?.overview || `${selectedTeam?.team_name} received an AI analysis based on its submitted ${data.room.match_format} Playing XI.`
+              : `${selectedTeam?.team_name} has a statistical rating of ${Number(selectedAnalysis.overall_score).toFixed(1)}/100 from its submitted ${data.room.match_format} Playing XI. This is not an AI judgment.`}</p>
+              {!aiGenerated && <small>{selectedAnalysis.analysis_data.ai_status === 'failed'
+                ? `AI analysis could not be generated: ${selectedAnalysis.analysis_data.ai_error || 'provider error'}. The team owner can retry with Refresh analysis. Statistical ratings remain available.`
+                : 'AI analysis has not been generated for this team yet. The team owner can generate it with Refresh analysis.'}</small>}
             </div>
             <div className="analysis-category-grid">{Object.entries(selectedAnalysis.analysis_data.categories ?? {}).map(([key, item]) => (
               <article className="analysis-category" key={key}>

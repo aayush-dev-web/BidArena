@@ -2451,6 +2451,33 @@
   color: #c6f36a;
 }
 
+.auction-spectator-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid #74baff45;
+  border-radius: 10px;
+  color: #91caff;
+  background: #2389d10d;
+}
+
+.auction-spectator-banner > span {
+  display: grid;
+  gap: 3px;
+}
+
+.auction-spectator-banner strong {
+  color: #d8ecff;
+  font-size: 11px;
+}
+
+.auction-spectator-banner small {
+  color: #aab8c6;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 .auction-bid-restriction {
   display: flex;
   min-height: 36px;

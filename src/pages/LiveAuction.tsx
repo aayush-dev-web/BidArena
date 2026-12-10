@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Pause, Play, Shield, StopCircle, Trophy, UsersRound, Volume2, Zap } from 'lucide-react'
+import { ArrowLeft, Eye, Pause, Play, Shield, StopCircle, Trophy, UsersRound, Volume2, Zap } from 'lucide-react'
 import { Alert, Button } from '../components/UI'
 import { PageLoading } from '../components/Layout'
 import AuctionCommunication from '../components/AuctionCommunication'
@@ -244,6 +244,8 @@ export default function LiveAuction() {
   const current = state?.current ?? null
   const isHost = room?.host_id === user?.id
   const myTeam = teams.find(team => team.owner_id === user?.id)
+  const myParticipant = participants.find(participant => participant.user_id === user?.id)
+  const isSpectator = Boolean(!myTeam || myParticipant?.is_spectator)
   const myBudget = snapshot?.budgets.find(budget => budget.team_id === myTeam?.id)
   const myPurchaseCount = snapshot?.purchases.filter(purchase => purchase.team_id === myTeam?.id).length ?? 0
   const myTeamCannotBidForCurrent = Boolean(
@@ -645,6 +647,7 @@ export default function LiveAuction() {
       {error && <Alert>{error}<button className="text-button" onClick={() => void refresh()}>Retry</button></Alert>}
       {gradeError && <Alert tone="info">A+ player highlighting is unavailable: {gradeError}</Alert>}
       {!connected && snapshot && <Alert tone="info">Live updates are reconnecting. Auction data refreshes automatically while reconnecting; bids are still checked by the server.</Alert>}
+      {isSpectator && <div className="auction-spectator-banner" role="status"><Eye size={17} /><span><strong>Spectator view</strong><small>You can follow the live auction, but only teams created before the auction started can bid.</small></span></div>}
       <div className="live-auction-grid">
         <main className="live-auction-main">
           <section className="panel auction-live-panel">
@@ -694,8 +697,8 @@ export default function LiveAuction() {
                   </div>}
                   {state?.status === 'live' && <div className="auction-inline-bid-controls">
                     <div className="auction-countdown-panel"><small>Time</small><strong className={`auction-countdown ${countdown !== null && countdown <= 3 ? 'is-urgent' : ''}`}>{countdown === null ? '—' : `${countdown}s`}</strong></div>
-                    {!myTeam
-                      ? <Link className="button button-secondary auction-bid-button" to={`/rooms/${id}`}>Create team to bid</Link>
+                    {isSpectator || !myTeam
+                      ? <span className="auction-bid-restriction" role="status">Spectator view · You can watch but cannot bid.</span>
                       : myTeamCannotBidForCurrent
                         ? <span className="auction-bid-restriction" role="status">Your team cannot bid on this player in the 50% re-auction. You can still watch.</span>
                         : <div className="auction-bid-actions">
@@ -723,9 +726,9 @@ export default function LiveAuction() {
                   </div>}
                   {bidBudgetMessage && state?.status === 'live' && <p className="auction-bid-note auction-bid-budget-warning" role="status">{bidBudgetMessage}</p>}
                   {awaitingIntroduction && <div className="auction-start-timer">
-                    {user && participants.some(participant => participant.user_id === user.id)
+                    {isHost
                       ? <Button disabled={busy || !connected} onClick={() => void startCountdown()}><Play size={15} />Start bidding timer</Button>
-                      : <p>Join this room to start the bidding timer.</p>}
+                      : <p>The host will start the bidding timer.</p>}
                   </div>}
                 </>
               : <div className="compact-empty"><Trophy size={22} /><strong>{statusText}</strong><p>{state?.minimum_squad_reauction_started ? 'Players from teams with fewer than 11 players are back in the auction at half their original starting price.' : isHost ? 'Prepare the player pool in the room setup before starting.' : 'The room host will start the auction shortly.'}</p>{isHost && state?.status !== 'ready' && <Link className="button button-secondary" to={`/rooms/${id}/auction-setup`}>Manage player pool</Link>}</div>}
