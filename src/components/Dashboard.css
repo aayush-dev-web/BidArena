@@ -812,13 +812,6 @@
 }
 
 .home-weekly-note,
-.home-previous-winner {
-  margin: 0;
-  color: #aab4bf;
-  font-size: 10px;
-  line-height: 1.55;
-}
-
 .home-weekly-winner {
   display: flex;
   align-items: center;
@@ -856,7 +849,7 @@
   font-size: 11px;
 }
 
-.home-weekly-list {
+.weekly-leaderboard-list {
   display: grid;
   gap: 5px;
   margin: 0;
@@ -864,41 +857,415 @@
   list-style: none;
 }
 
-.home-weekly-list li {
+.weekly-leaderboard-row {
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 25px 32px minmax(100px, 1fr) minmax(75px, 0.8fr) max-content;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   padding: 8px 9px;
   border: 1px solid #ffffff12;
   border-radius: 8px;
   background: #101721a8;
 }
 
-.home-weekly-rank {
-  width: 25px;
+.weekly-leaderboard-row.is-current-user {
+  border-color: #c6f36a75;
+  background: linear-gradient(90deg, #c6f36a16, #101721c9 72%);
+  box-shadow: inset 3px 0 #c6f36a;
+}
+
+.weekly-leaderboard-rank {
   color: #c6f36a;
   font-size: 10px;
   font-weight: 750;
 }
 
-.home-weekly-name {
+.weekly-leaderboard-row > .avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.weekly-leaderboard-owner {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.weekly-leaderboard-owner > strong {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   overflow: hidden;
-  flex: 1;
   color: #e8ebe7;
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home-weekly-list li > strong {
+.weekly-leaderboard-owner > small {
+  overflow: hidden;
+  color: #8994a1;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weekly-leaderboard-you {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #c6f36a;
+  background: #c6f36a1c;
+  font-size: 7px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.weekly-leaderboard-team {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weekly-leaderboard-team-logo,
+.leaderboard-winner-team > :first-child {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #ffffff1a;
+  border-radius: 6px;
+  color: #aab4bf;
+  background: #ffffff08;
+}
+
+.weekly-leaderboard-team-logo img,
+.leaderboard-winner-team img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.weekly-leaderboard-team-name {
+  overflow: hidden;
+  color: #b7c0ca;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weekly-leaderboard-points {
   flex: 0 0 auto;
   color: #c6f36a;
   font-size: 10px;
 }
 
-.home-previous-winner strong {
+.home-weekly-winner {
+  flex-wrap: wrap;
+}
+
+.home-weekly-winner .avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+}
+
+.home-weekly-winner-owner {
+  min-width: 100px;
+}
+
+.home-weekly-winner-team,
+.leaderboard-winner-team {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d3dcce;
+  font-size: 9px;
+}
+
+.home-weekly-winner-team {
+  flex: 1 1 100px;
+}
+
+.home-weekly-winner-team > :first-child {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #ffffff1a;
+  border-radius: 5px;
+}
+
+.home-weekly-winner-team img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.leaderboard-page {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.leaderboard-heading {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #c6f36a2b;
+  border-radius: 12px;
+  background: linear-gradient(130deg, #c6f36a12, #141b23ed 62%);
+}
+
+.leaderboard-heading > .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #c6f36a;
+}
+
+.leaderboard-heading h1 {
+  margin: 0;
+  color: #eff2eb;
+  font-size: clamp(24px, 4vw, 36px);
+}
+
+.leaderboard-heading h1 span {
+  color: #c6f36a;
+}
+
+.leaderboard-heading p {
+  max-width: 650px;
+  margin: 0;
+  color: #aab4bf;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.leaderboard-week {
   color: #d7f3a5;
+  font-size: 10px;
+}
+
+.leaderboard-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #ffffff17;
+  border-radius: 12px;
+  background: #141b23e8;
+}
+
+.leaderboard-panel-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.leaderboard-panel-heading h2 {
+  margin: 4px 0 0;
+  color: #eff2eb;
+  font-size: 16px;
+}
+
+.leaderboard-panel-heading > span {
+  color: #9da7b3;
+  font-size: 10px;
+}
+
+.leaderboard-winner {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #c6f36a45;
+  border-radius: 10px;
+  color: #c6f36a;
+  background: #c6f36a0d;
+}
+
+.leaderboard-winner > svg {
+  flex: 0 0 auto;
+}
+
+.leaderboard-winner .avatar {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+
+.leaderboard-winner-owner {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+
+.leaderboard-winner-owner strong {
+  overflow: hidden;
+  color: #eff2eb;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-winner-owner small {
+  color: #aab4bf;
+  font-size: 9px;
+}
+
+.leaderboard-winner-team {
+  flex: 0 1 180px;
+}
+
+.leaderboard-winner-points {
+  flex: 0 0 auto;
+  color: #d7f3a5;
+  font-size: 11px;
+}
+
+.leaderboard-empty {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 30px 16px;
+  border: 1px dashed #ffffff22;
+  border-radius: 12px;
+  color: #aab4bf;
+  text-align: center;
+}
+
+.leaderboard-empty svg {
+  color: #c6f36a;
+}
+
+.leaderboard-empty strong {
+  color: #eff2eb;
+  font-size: 13px;
+}
+
+.leaderboard-empty p {
+  margin: 0;
+  font-size: 10px;
+}
+
+.home-previous-winner {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid #ffffff12;
+  border-radius: 8px;
+  color: #aab4bf;
+  background: #101721a8;
+}
+
+.home-previous-winner .avatar {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+}
+
+.home-previous-winner > span:nth-of-type(1) {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+
+.home-previous-winner > span:nth-of-type(1) small {
+  color: #8994a1;
+  font-size: 7px;
+}
+
+.home-previous-winner > span:nth-of-type(1) strong {
+  overflow: hidden;
+  color: #d7f3a5;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-previous-team {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #b7c0ca;
+  font-size: 8px;
+}
+
+.home-previous-team img {
+  width: 20px;
+  height: 20px;
+  object-fit: cover;
+  border: 1px solid #ffffff1a;
+  border-radius: 5px;
+}
+
+.home-previous-winner > b {
+  flex: 0 0 auto;
+  color: #d7f3a5;
+  font-size: 9px;
+}
+
+@media (max-width: 520px) {
+  .weekly-leaderboard-row {
+    grid-template-columns: 22px 28px minmax(0, 1fr) minmax(0, 0.8fr) max-content;
+    gap: 5px;
+    padding: 7px 6px;
+  }
+
+  .weekly-leaderboard-row > .avatar {
+    width: 26px;
+    height: 26px;
+  }
+
+  .weekly-leaderboard-owner > strong,
+  .weekly-leaderboard-points {
+    font-size: 9px;
+  }
+
+  .weekly-leaderboard-team-logo {
+    width: 20px;
+    height: 20px;
+  }
+
+  .weekly-leaderboard-team-name {
+    font-size: 8px;
+  }
+
+  .leaderboard-winner {
+    flex-wrap: wrap;
+  }
+
+  .leaderboard-winner-team {
+    flex: 1 1 100%;
+    padding-left: 44px;
+  }
+
+  .home-previous-winner {
+    flex-wrap: wrap;
+  }
+
+  .home-previous-team {
+    flex: 1 1 100%;
+    margin-left: 36px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
 }
 
 .home-history-count {

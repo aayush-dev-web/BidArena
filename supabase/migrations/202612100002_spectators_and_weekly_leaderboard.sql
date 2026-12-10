@@ -50,7 +50,7 @@ $$;
 revoke all on function public.join_auction_room(text) from public, anon;
 grant execute on function public.join_auction_room(text) to authenticated;
 
-create function public.mark_teamless_room_participants_spectators()
+create or replace function public.mark_teamless_room_participants_spectators()
 returns trigger
 language plpgsql
 security definer
@@ -69,6 +69,7 @@ end;
 $$;
 revoke all on function public.mark_teamless_room_participants_spectators() from public, anon, authenticated;
 
+drop trigger if exists auction_rooms_mark_spectators on public.auction_rooms;
 create trigger auction_rooms_mark_spectators
 after update of status on public.auction_rooms
 for each row
@@ -120,7 +121,7 @@ $$;
 revoke all on function public.start_auction_countdown(uuid) from public, anon;
 grant execute on function public.start_auction_countdown(uuid) to authenticated;
 
-create function public.prevent_spectator_auction_bids()
+create or replace function public.prevent_spectator_auction_bids()
 returns trigger
 language plpgsql
 security definer
@@ -140,12 +141,13 @@ end;
 $$;
 revoke all on function public.prevent_spectator_auction_bids() from public, anon, authenticated;
 
+drop trigger if exists bids_block_spectators on public.bids;
 create trigger bids_block_spectators
 before insert on public.bids
 for each row
 execute function public.prevent_spectator_auction_bids();
 
-create table public.weekly_auction_points (
+create table if not exists public.weekly_auction_points (
   id uuid primary key default gen_random_uuid(),
   week_start date not null,
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -155,10 +157,10 @@ create table public.weekly_auction_points (
   created_at timestamptz not null default clock_timestamp(),
   unique (room_id, team_id)
 );
-create index weekly_auction_points_leaderboard_idx
+create index if not exists weekly_auction_points_leaderboard_idx
   on public.weekly_auction_points(week_start, user_id, points desc);
 
-create table public.weekly_auction_awards (
+create table if not exists public.weekly_auction_awards (
   week_start date primary key,
   user_id uuid not null references public.profiles(id) on delete cascade,
   points numeric(10, 2) not null,
@@ -170,7 +172,7 @@ alter table public.weekly_auction_points enable row level security;
 alter table public.weekly_auction_awards enable row level security;
 revoke all on public.weekly_auction_points, public.weekly_auction_awards from public, anon, authenticated;
 
-create function public.record_weekly_auction_points(p_room_id uuid, p_team_id uuid, p_score numeric)
+create or replace function public.record_weekly_auction_points(p_room_id uuid, p_team_id uuid, p_score numeric)
 returns void
 language plpgsql
 security definer
@@ -219,7 +221,7 @@ end;
 $$;
 revoke all on function public.record_weekly_auction_points(uuid, uuid, numeric) from public, anon, authenticated;
 
-create function public.award_weekly_auction_points()
+create or replace function public.award_weekly_auction_points()
 returns trigger
 language plpgsql
 security definer
@@ -232,12 +234,13 @@ end;
 $$;
 revoke all on function public.award_weekly_auction_points() from public, anon, authenticated;
 
+drop trigger if exists team_analysis_awards_weekly_points on public.team_analysis;
 create trigger team_analysis_awards_weekly_points
 after insert or update on public.team_analysis
 for each row
 execute function public.award_weekly_auction_points();
 
-create function public.award_completed_room_weekly_points()
+create or replace function public.award_completed_room_weekly_points()
 returns trigger
 language plpgsql
 security definer
@@ -265,6 +268,7 @@ end;
 $$;
 revoke all on function public.award_completed_room_weekly_points() from public, anon, authenticated;
 
+drop trigger if exists auction_rooms_award_weekly_points on public.auction_rooms;
 create trigger auction_rooms_award_weekly_points
 after update of status on public.auction_rooms
 for each row
@@ -292,7 +296,7 @@ begin
 end;
 $$;
 
-create function public.get_weekly_auction_leaderboard()
+create or replace function public.get_weekly_auction_leaderboard()
 returns jsonb
 language plpgsql
 security definer
@@ -329,7 +333,11 @@ begin
         'user_id', totals.user_id,
         'full_name', profile.full_name,
         'username', profile.username,
-        'points', totals.points
+        'avatar_url', profile.avatar_url,
+        'points', totals.points,
+        'team_id', best_team.id,
+        'team_name', best_team.team_name,
+        'team_logo_url', best_team.logo_url
       ) order by totals.points desc, profile.full_name, totals.user_id)
       from (
         select point.user_id, sum(point.points)::numeric(10, 2) as points
@@ -338,29 +346,61 @@ begin
         group by point.user_id
       ) totals
       join public.profiles profile on profile.id = totals.user_id
+      left join lateral (
+        select team.id, team.team_name, team.logo_url
+        from public.weekly_auction_points point
+        join public.teams team on team.id = point.team_id
+        where point.week_start = current_week and point.user_id = totals.user_id
+        order by point.points desc, team.created_at desc, team.id
+        limit 1
+      ) best_team on true
     ), '[]'::jsonb),
     'weekly_winner', (
       select jsonb_build_object(
         'user_id', award.user_id,
         'full_name', profile.full_name,
+        'avatar_url', profile.avatar_url,
         'points', award.points,
         'reason', award.award_reason,
-        'week_start', award.week_start
+        'week_start', award.week_start,
+        'team_id', winning_team.id,
+        'team_name', winning_team.team_name,
+        'team_logo_url', winning_team.logo_url
       )
       from public.weekly_auction_awards award
       join public.profiles profile on profile.id = award.user_id
+      left join lateral (
+        select team.id, team.team_name, team.logo_url
+        from public.weekly_auction_points point
+        join public.teams team on team.id = point.team_id
+        where point.week_start = award.week_start and point.user_id = award.user_id
+        order by point.points desc, team.created_at desc, team.id
+        limit 1
+      ) winning_team on true
       where award.week_start = current_week
     ),
     'previous_winner', (
       select jsonb_build_object(
         'user_id', award.user_id,
         'full_name', profile.full_name,
+        'avatar_url', profile.avatar_url,
         'points', award.points,
         'reason', award.award_reason,
-        'week_start', award.week_start
+        'week_start', award.week_start,
+        'team_id', winning_team.id,
+        'team_name', winning_team.team_name,
+        'team_logo_url', winning_team.logo_url
       )
       from public.weekly_auction_awards award
       join public.profiles profile on profile.id = award.user_id
+      left join lateral (
+        select team.id, team.team_name, team.logo_url
+        from public.weekly_auction_points point
+        join public.teams team on team.id = point.team_id
+        where point.week_start = award.week_start and point.user_id = award.user_id
+        order by point.points desc, team.created_at desc, team.id
+        limit 1
+      ) winning_team on true
       where award.week_start = previous_week
     )
   );

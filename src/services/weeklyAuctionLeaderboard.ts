@@ -4,15 +4,23 @@ export type WeeklyAuctionStanding = {
   user_id: string
   full_name: string
   username: string | null
+  avatar_url: string | null
   points: number
+  team_id: string | null
+  team_name: string | null
+  team_logo_url: string | null
 }
 
 export type WeeklyAuctionAward = {
   user_id: string
   full_name: string
+  avatar_url: string | null
   points: number
   reason: 'threshold' | 'week_end'
   week_start: string
+  team_id: string | null
+  team_name: string | null
+  team_logo_url: string | null
 }
 
 export type WeeklyAuctionLeaderboard = {
