@@ -90,7 +90,7 @@ export async function manageAdminUser(input:
 export async function getAdminEntityOptions(): Promise<AdminEntityOptions> {
   const db = client()
   const [{ data: users, error: usersError }, { data: auctions, error: auctionsError }] = await Promise.all([
-    db.rpc('admin_dashboard_data', { p_section: 'users', p_search: '' }),
+    db.rpc('admin_user_options'),
     db.rpc('admin_dashboard_data', { p_section: 'auctions', p_search: '' }),
   ])
   if (usersError) throw usersError
@@ -130,6 +130,14 @@ export async function createAdminAuction(input: {
 
 export async function deleteAdminAuction(auctionId: string): Promise<void> {
   const { error } = await client().rpc('admin_delete_auction_room', { p_room_id: auctionId })
+  if (error) throw error
+}
+
+export async function assignAdminAuctionHost(auctionId: string, hostId: string): Promise<void> {
+  const { error } = await client().rpc('admin_assign_auction_host', {
+    p_room_id: auctionId,
+    p_host_id: hostId,
+  })
   if (error) throw error
 }
 

@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { readableError } from '../lib/utils'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import {
-  createAdminAuction, createAdminTeam, deleteAdminAnnouncement, deleteAdminAuction,
+  assignAdminAuctionHost, createAdminAuction, createAdminTeam, deleteAdminAnnouncement, deleteAdminAuction,
   archiveAdminPlayer, deleteAdminPlayer, deleteAdminTeam, getAdminDashboardData, getAdminEntityOptions, manageAdminUser,
   publishAdminAnnouncement, replyToFeedback, saveAdminPlayer, type AdminPlayerInput,
   restoreAdminPlayer, type AdminEntityOptions, type AdminRecord, type AdminSection,
@@ -287,6 +287,9 @@ export default function AdminDashboard() {
                   : section === 'teams'
                     ? id => runAdminMutation(() => deleteAdminTeam(id), 'Team deleted.')
                     : undefined}
+                onAssignHost={section === 'auctions'
+                  ? (id, hostId) => runAdminMutation(() => assignAdminAuctionHost(id, hostId), 'Auction host assigned.')
+                  : undefined}
                 loadOptions={getAdminEntityOptions}
               />
             )}
@@ -695,7 +698,7 @@ type AdminAuctionInput = {
 type AdminTeamInput = { roomId: string; ownerId: string; teamName: string; logoUrl: string }
 
 function DataTable({
-  section, rows, search, loading, busy, onCreateAuction, onCreateTeam, onDelete, loadOptions,
+  section, rows, search, loading, busy, onCreateAuction, onCreateTeam, onDelete, onAssignHost, loadOptions,
 }: {
   section: string
   rows: AdminRecord[]
@@ -705,6 +708,7 @@ function DataTable({
   onCreateAuction?: (input: AdminAuctionInput) => Promise<boolean>
   onCreateTeam?: (input: AdminTeamInput) => Promise<boolean>
   onDelete?: (id: string) => Promise<boolean>
+  onAssignHost?: (auctionId: string, hostId: string) => Promise<boolean>
   loadOptions: () => Promise<AdminEntityOptions>
 }) {
   const fields = columns[section] ?? []
@@ -726,6 +730,8 @@ function DataTable({
   const [ownerId, setOwnerId] = useState('')
   const [teamName, setTeamName] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
+  const [assigningHostRoomId, setAssigningHostRoomId] = useState('')
+  const [assignmentHostId, setAssignmentHostId] = useState('')
   const onToggleForm = async () => {
     if (formOpen) {
       setFormOpen(false)
@@ -771,6 +777,35 @@ function DataTable({
       : `Permanently delete team "${label}" and all linked bids, purchases, trades, Playing XI data, and team messages? Sold players in the live room return to unsold. This cannot be undone.`
     if (window.confirm(warning)) void onDelete(id)
   }
+  const openHostAssignment = async (row: AdminRecord) => {
+    const auctionId = String(row.id ?? '')
+    if (!auctionId) return
+    if (assigningHostRoomId === auctionId) {
+      setAssigningHostRoomId('')
+      return
+    }
+    setOptionsError('')
+    setOptionsLoading(true)
+    try {
+      const loaded = await loadOptions()
+      setOptions(loaded)
+      const currentHost = loaded.users.find(user => String(user.email ?? '').toLowerCase() === String(row.host_email ?? '').toLowerCase())
+      setAssignmentHostId(String(currentHost?.id ?? ''))
+      setAssigningHostRoomId(auctionId)
+    } catch (reason) {
+      setOptionsError(readableError(reason))
+    } finally {
+      setOptionsLoading(false)
+    }
+  }
+  const submitHostAssignment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!onAssignHost || !assigningHostRoomId || !assignmentHostId) return
+    if (await onAssignHost(assigningHostRoomId, assignmentHostId)) {
+      setAssigningHostRoomId('')
+      setAssignmentHostId('')
+    }
+  }
   const waitingAuctions = options.auctions.filter(room => room.status === 'waiting')
   return <section className="admin-card admin-table-card">
     <div className="admin-card-heading">
@@ -804,8 +839,25 @@ function DataTable({
       <Button type="submit" loading={busy} disabled={busy || optionsLoading || (section === 'auctions' ? options.users.length === 0 : options.users.length === 0 || waitingAuctions.length === 0)}><Check size={14} />Create {section === 'auctions' ? 'auction' : 'team'}</Button>
     </form>}
     {loading && <div className="admin-table-loading">Updating results…</div>}
-    {rows.length === 0 ? <EmptyState icon={<Search />} title="No matching records" text="Try a different search term." /> : <div className="admin-table-scroll"><table><thead><tr>{fields.map(([, label]) => <th key={label}>{label}</th>)}{onDelete && <th>Actions</th>}</tr></thead><tbody>
-      {rows.map((row, index) => <tr key={display(row.id) === '—' ? index : display(row.id)}>{fields.map(([key]) => <td key={key} title={display(row[key])}>{key.endsWith('_at') ? dateLabel(row[key]) : display(row[key])}</td>)}{onDelete && <td><div className="admin-row-actions"><button type="button" className="is-danger" disabled={busy} onClick={() => removeEntity(row)}><Trash2 size={14} />Delete</button></div></td>}</tr>)}
+    {optionsError && <p className="admin-form-error" role="alert">{optionsError}</p>}
+    {rows.length === 0 ? <EmptyState icon={<Search />} title="No matching records" text="Try a different search term." /> : <div className="admin-table-scroll"><table><thead><tr>{fields.map(([, label]) => <th key={label}>{label}</th>)}{(onDelete || onAssignHost) && <th>Actions</th>}</tr></thead><tbody>
+      {rows.map((row, index) => {
+        const auctionId = String(row.id ?? '')
+        return <tr key={display(row.id) === '—' ? index : display(row.id)}>
+          {fields.map(([key]) => <td key={key} title={display(row[key])}>{key.endsWith('_at') ? dateLabel(row[key]) : display(row[key])}</td>)}
+          {(onDelete || onAssignHost) && <td><div className="admin-row-actions">
+            {onAssignHost && <button type="button" disabled={busy || optionsLoading} onClick={() => void openHostAssignment(row)}><UsersRound size={14} />{assigningHostRoomId === auctionId ? 'Cancel' : 'Change host'}</button>}
+            {onDelete && <button type="button" className="is-danger" disabled={busy} onClick={() => removeEntity(row)}><Trash2 size={14} />Delete</button>}
+            {onAssignHost && assigningHostRoomId === auctionId && <form className="admin-host-assignment" onSubmit={event => void submitHostAssignment(event)}>
+              <select aria-label={`Assign host for ${display(row.room_name)}`} value={assignmentHostId} onChange={event => setAssignmentHostId(event.target.value)} required>
+                <option value="">Select a user</option>
+                {options.users.map(user => <option key={String(user.id)} value={String(user.id)}>{String(user.full_name || 'User')} · {String(user.email || '')}</option>)}
+              </select>
+              <button type="submit" disabled={busy || !assignmentHostId}><Check size={14} />Assign</button>
+            </form>}
+          </div></td>}
+        </tr>
+      })}
     </tbody></table></div>}
   </section>
 }

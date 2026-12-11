@@ -733,6 +733,32 @@
   gap: 5px;
 }
 
+.admin-host-assignment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.admin-host-assignment select {
+  min-width: 180px;
+  max-width: 250px;
+  min-height: 28px;
+  padding: 4px 7px;
+  border: 1px solid #ffffff24;
+  border-radius: 6px;
+  color: #d4dce4;
+  background: #111a26;
+  font: inherit;
+  font-size: 9px;
+}
+
+.admin-table-card > .admin-form-error {
+  margin: 0 0 10px;
+  color: #ff9a9a;
+  font-size: 10px;
+}
+
 .admin-row-actions button {
   display: inline-flex;
   min-height: 28px;
