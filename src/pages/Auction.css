@@ -2660,6 +2660,84 @@
   text-transform: uppercase;
 }
 
+@media (max-width: 760px) {
+  .live-auction-main > .auction-purse-panel .auction-purse-list {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 1px 1px 4px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .live-auction-main > .auction-purse-panel .auction-purse-item {
+    min-width: 116px;
+    flex: 0 0 116px;
+    display: grid;
+    grid-template-columns: 19px minmax(0, 1fr);
+    gap: 3px 6px;
+    padding: 6px;
+    scroll-snap-align: start;
+  }
+
+  .live-auction-main > .auction-purse-panel .auction-purse-item .auction-team-logo {
+    width: 19px;
+    height: 19px;
+    grid-row: 1;
+  }
+
+  .live-auction-main > .auction-purse-panel .auction-purse-item > strong {
+    min-width: 0;
+    grid-column: 2;
+    align-self: center;
+    color: #dce2e9;
+    font-size: 9px;
+  }
+
+  .live-auction-main > .auction-purse-panel .auction-purse-item > span:last-child {
+    min-width: 0;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+    overflow: visible;
+    color: #d5e8ae;
+    font-size: 10px;
+    text-overflow: clip;
+  }
+
+  .live-auction-main > .auction-purse-panel .auction-purse-amount small {
+    color: #aab4bf;
+    font-size: 7px;
+  }
+
+  .live-auction-main > .auction-purse-panel .auction-purse-item.is-own-team > strong,
+  .live-auction-main > .auction-purse-panel .auction-purse-item.is-own-team > span:last-child,
+  .live-auction-main > .auction-purse-panel .auction-purse-item.is-own-team .auction-purse-amount small {
+    color: #e4ffb4;
+  }
+
+  .live-auction-main > .auction-live-panel:first-child .auction-own-budget {
+    gap: 12px;
+    padding: 7px 9px;
+  }
+
+  .live-auction-main > .auction-live-panel:first-child .auction-own-budget > span:first-child {
+    flex: 1.5;
+  }
+
+  .live-auction-main > .auction-live-panel:first-child .auction-own-budget small {
+    font-size: 8px;
+  }
+
+  .live-auction-main > .auction-live-panel:first-child .auction-own-budget strong {
+    font-size: 13px;
+  }
+}
+
 .auction-discount-badge {
   display: inline-flex;
   margin: 3px 0 0 4px;
@@ -2724,5 +2802,13 @@
   .auction-reauction-notice {
     align-items: flex-start;
     font-size: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  .live-auction-main > .auction-purse-panel .auction-purse-item.is-own-team {
+    min-width: 132px;
+    flex: 0 0 132px;
+    padding: 6px;
   }
 }

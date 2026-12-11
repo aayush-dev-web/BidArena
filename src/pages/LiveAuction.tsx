@@ -800,7 +800,9 @@ export default function LiveAuction() {
           </section>
           {snapshot && snapshot.budgets.length > 0 && <section className="panel auction-purse-panel" aria-label="All teams remaining purse">
             <h3><UsersRound size={14} /> Remaining purse</h3>
-            <div className="auction-purse-list">{snapshot.budgets.map(budget => <div className={`auction-purse-item${budget.team_id === myTeam?.id ? ' is-own-team' : ''}`} key={budget.team_id}>
+            <div className="auction-purse-list">{[...snapshot.budgets]
+              .sort((a, b) => Number(b.team_id === myTeam?.id) - Number(a.team_id === myTeam?.id))
+              .map(budget => <div className={`auction-purse-item${budget.team_id === myTeam?.id ? ' is-own-team' : ''}`} key={budget.team_id}>
               <span className="auction-team-logo">{budget.team.logo_url ? <img src={budget.team.logo_url} alt="" loading="lazy" /> : <Shield size={14} />}</span>
               <strong>{budget.team.team_name}</strong>
               <span className="auction-purse-amount">{budget.team_id === myTeam?.id && <small>Your purse</small>}{formatAuctionCurrency(budget.initial_purse - budget.spent + budget.trade_cash_balance)}</span>
