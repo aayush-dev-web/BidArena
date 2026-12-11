@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { initials } from '../lib/utils'
 import { AuctionAchievementBadges } from './AuctionAchievementBadges'
+import { maintainAuctionHost } from '../services/roomPresence'
 import {
   getUnreadAnnouncementCount,
   getUserAnnouncements,
@@ -39,7 +40,9 @@ export function AppLayout() {
   const [announcementError, setAnnouncementError] = useState('')
   const [announcementsLoading, setAnnouncementsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [roomPresenceError, setRoomPresenceError] = useState('')
   const name = profile?.full_name || user?.email?.split('@')[0] || 'Player'
+  const roomId = location.pathname.match(/^\/rooms\/([^/]+)/)?.[1] ?? ''
 
   const logout = async () => {
     try {
@@ -75,6 +78,39 @@ export function AppLayout() {
       })
     return () => { active = false }
   }, [notificationsOpen])
+
+  useEffect(() => {
+    if (!roomId) return
+    let active = true
+    let requestInProgress = false
+    const heartbeat = async () => {
+      if (!active || requestInProgress || !navigator.onLine || document.visibilityState !== 'visible') return
+      requestInProgress = true
+      try {
+        await maintainAuctionHost(roomId)
+        if (active) setRoomPresenceError('')
+      } catch (reason) {
+        if (active) setRoomPresenceError(`Automatic host transfer is unavailable: ${reason instanceof Error ? reason.message : 'Room presence could not be updated.'}`)
+      } finally {
+        requestInProgress = false
+      }
+    }
+    void heartbeat()
+    const interval = window.setInterval(() => { void heartbeat() }, 15_000)
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void heartbeat()
+    }
+    window.addEventListener('focus', heartbeat)
+    window.addEventListener('online', heartbeat)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      window.removeEventListener('focus', heartbeat)
+      window.removeEventListener('online', heartbeat)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [roomId])
 
   useEffect(() => {
     if (!user?.id || !supabase) return
@@ -192,6 +228,7 @@ export function AppLayout() {
 
       <main className="main-content">
         {error && <div className="global-error"><ShieldAlert size={16} />{error}</div>}
+        {roomPresenceError && roomId && <div className="global-error"><ShieldAlert size={16} />{roomPresenceError}</div>}
         <Outlet />
       </main>
 
