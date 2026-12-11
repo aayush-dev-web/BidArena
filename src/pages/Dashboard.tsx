@@ -124,7 +124,13 @@ export default function Dashboard() {
           </div>
           : <p className="home-weekly-note">Team owners earn points equal to their submitted XI rating after each completed auction. The top scorer at week end wins if nobody reaches 10,000 first.</p>}
         {weeklyLeaderboard?.leaderboard.length
-          ? <WeeklyLeaderboardList standings={weeklyLeaderboard.leaderboard} currentUserId={user?.id} limit={5} />
+          ? <WeeklyLeaderboardList
+              standings={weeklyLeaderboard.leaderboard}
+              currentUserId={user?.id}
+              weeklyWinnerUserId={weeklyLeaderboard.weekly_winner?.user_id}
+              previousWinnerUserId={weeklyLeaderboard.previous_winner?.user_id}
+              limit={5}
+            />
           : !leaderboardError && <p className="home-weekly-note">No points have been awarded this week yet. Submit a Playing XI after a completed auction to earn points.</p>}
         {weeklyLeaderboard?.previous_winner && <div className="home-previous-winner">
           <Avatar name={weeklyLeaderboard.previous_winner.full_name} url={weeklyLeaderboard.previous_winner.avatar_url} />

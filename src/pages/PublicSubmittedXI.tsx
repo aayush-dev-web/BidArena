@@ -5,6 +5,7 @@ import { Avatar, PageLoading } from '../components/Layout'
 import { Alert } from '../components/UI'
 import { readableError } from '../lib/utils'
 import { getSubmittedPlayingXI } from '../services/playingXI'
+import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import type { PublicSubmittedXI } from '../types/playingXI'
 import '../components/SubmittedLineups.css'
 
@@ -48,7 +49,9 @@ export default function PublicSubmittedXI() {
             {lineup.players.map(player => (
               <li key={player.player_id}>
                 <span className="submitted-lineup-position">{player.batting_position}</span>
-                <span className="submitted-lineup-photo">{player.photo_url ? <img src={player.photo_url} alt="" loading="lazy" /> : <UserRound size={15} />}</span>
+                <span className="submitted-lineup-photo">{player.photo_url || getLocalPlayerPhoto(player.name)
+                  ? <img src={player.photo_url || getLocalPlayerPhoto(player.name) || ''} alt="" />
+                  : <UserRound size={15} />}</span>
                 <span className="submitted-lineup-player"><strong>{player.name}</strong><small>{[player.role, player.country, player.speciality].filter(Boolean).join(' · ')}</small></span>
                 <span className="submitted-lineup-tags">
                   {player.is_captain && <b><Crown size={11} /> C</b>}

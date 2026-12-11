@@ -52,6 +52,7 @@ export function AppLayout() {
 
   const homeActive = location.pathname === '/dashboard' && !location.hash
   const isLiveAuction = /^\/rooms\/[^/]+\/auction$/.test(location.pathname)
+  const isPublicSubmittedXI = /^\/rooms\/[^/]+\/playing-xi\/[^/]+$/.test(location.pathname)
 
   useEffect(() => {
     if (!notificationsOpen) return
@@ -111,7 +112,7 @@ export function AppLayout() {
   }, [notificationsOpen, user?.id])
 
   return (
-    <div className={`app-shell${isLiveAuction ? ' app-shell-live-auction' : ''}`}>
+    <div className={`app-shell${isLiveAuction ? ' app-shell-live-auction' : ''}${isPublicSubmittedXI ? ' app-shell-public-playing-xi' : ''}`}>
       <aside className="desktop-sidebar">
         <Link className="sidebar-brand" to="/dashboard" aria-label="BidArena home">
           <img src="/images/bidarena-logo.png" alt="BidArena" />

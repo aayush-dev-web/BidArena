@@ -61,7 +61,12 @@ export default function Leaderboard() {
             <div><span className="eyebrow">ALL PLAYERS</span><h2>Weekly standings</h2></div>
             <span>{result.leaderboard.length} ranked</span>
           </div>
-          <WeeklyLeaderboardList standings={result.leaderboard} currentUserId={user?.id} />
+          <WeeklyLeaderboardList
+            standings={result.leaderboard}
+            currentUserId={user?.id}
+            weeklyWinnerUserId={result.weekly_winner?.user_id}
+            previousWinnerUserId={result.previous_winner?.user_id}
+          />
         </section>
         : !error && <div className="leaderboard-empty"><Trophy size={24} /><strong>No weekly points yet</strong><p>Players with completed auctions and submitted Playing XIs will appear here.</p></div>}
     </div>

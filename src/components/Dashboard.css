@@ -947,6 +947,13 @@
   white-space: nowrap;
 }
 
+.weekly-leaderboard-badge {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
 .weekly-leaderboard-owner > small {
   overflow: hidden;
   color: #8994a1;

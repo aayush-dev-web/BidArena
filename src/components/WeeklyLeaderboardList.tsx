@@ -6,10 +6,14 @@ import type { WeeklyAuctionStanding } from '../services/weeklyAuctionLeaderboard
 export function WeeklyLeaderboardList({
   standings,
   currentUserId,
+  weeklyWinnerUserId,
+  previousWinnerUserId,
   limit,
 }: {
   standings: WeeklyAuctionStanding[]
   currentUserId?: string
+  weeklyWinnerUserId?: string | null
+  previousWinnerUserId?: string | null
   limit?: number
 }) {
   const visibleStandings = limit === undefined ? standings : standings.slice(0, limit)
@@ -18,6 +22,8 @@ export function WeeklyLeaderboardList({
     <ol className="weekly-leaderboard-list">
       {visibleStandings.map((standing, index) => {
         const isCurrentUser = standing.user_id === currentUserId
+        const isCurrentLeader = index === 0
+        const isWeeklyWinner = standing.user_id === weeklyWinnerUserId || standing.user_id === previousWinnerUserId
         return (
           <li
             className={`weekly-leaderboard-row${isCurrentUser ? ' is-current-user' : ''}`}
@@ -27,7 +33,12 @@ export function WeeklyLeaderboardList({
             <span className="weekly-leaderboard-rank">#{index + 1}</span>
             <Avatar name={standing.full_name} url={standing.avatar_url} />
             <span className="weekly-leaderboard-owner">
-              <strong>{standing.full_name}{isCurrentUser && <small className="weekly-leaderboard-you">You</small>}</strong>
+              <strong>
+                {standing.full_name}
+                {isCurrentLeader && <img className="weekly-leaderboard-badge" src="/images/badges/leaderboard-leader.png" alt="Weekly leaderboard leader" title="Weekly leaderboard leader" />}
+                {isWeeklyWinner && <img className="weekly-leaderboard-badge" src="/images/badges/best-auction-player.png" alt="Best auction player of the week" title="Best auction player of the week" />}
+                {isCurrentUser && <small className="weekly-leaderboard-you">You</small>}
+              </strong>
               {standing.username && <small>@{standing.username}</small>}
             </span>
             <span className="weekly-leaderboard-team">
