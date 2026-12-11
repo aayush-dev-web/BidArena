@@ -428,6 +428,47 @@
   white-space: nowrap;
 }
 
+.auction-achievement-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auction-achievement-badges img {
+  width: 58px;
+  height: 66px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px #0008);
+}
+
+.auction-achievement-badges.is-compact {
+  gap: 3px;
+}
+
+.auction-achievement-badges.is-compact img {
+  width: 25px;
+  height: 30px;
+}
+
+.auction-badge-status {
+  color: #ffca7a;
+  font-size: 8px;
+}
+
+.auction-badge-empty {
+  margin: 0;
+  color: #9da7b3;
+  font-size: 10px;
+}
+
+.profile-trigger .auction-badge-status {
+  display: none;
+}
+
+.sidebar-links .auction-achievement-badges.is-compact {
+  margin-left: auto;
+}
+
 .profile-trigger > svg {
   color: #8c96a3;
 }
@@ -961,10 +1002,32 @@
   white-space: nowrap;
 }
 
+.weekly-leaderboard-meta {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
 .weekly-leaderboard-points {
-  flex: 0 0 auto;
   color: #c6f36a;
   font-size: 10px;
+  white-space: nowrap;
+}
+
+.weekly-lineup-link {
+  padding: 3px 5px;
+  border: 1px solid #c6f36a38;
+  border-radius: 5px;
+  color: #d7f3a5;
+  font-size: 7px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.weekly-lineup-link:hover,
+.weekly-lineup-link:focus-visible {
+  border-color: #c6f36a;
+  background: #c6f36a15;
 }
 
 .home-weekly-winner {
@@ -2075,6 +2138,25 @@
 
 .profile-page {
   padding-bottom: 20px;
+}
+
+.profile-identity-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-achievements {
+  min-width: 140px;
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.profile-achievements > strong {
+  color: #aab4bf;
+  font-size: 9px;
+  text-transform: uppercase;
 }
 
 .profile-panel {

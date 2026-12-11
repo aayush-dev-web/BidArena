@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Clock3, Crown, LockKeyhole, Save, UserRound, UsersRound } from 'lucide-react'
 import { Alert, Button } from '../components/UI'
 import { PageLoading } from '../components/Layout'
+import { SubmittedLineups } from '../components/SubmittedLineups'
 import { useAuth } from '../context/AuthContext'
 import { formatCurrency, readableError } from '../lib/utils'
 import { supabase } from '../lib/supabase'
@@ -237,6 +238,7 @@ export default function PlayingXI() {
               ? <p className="xi-ai-waiting">{judgmentMessage || 'All teams have submitted. Generate the AI judgment to see which XI is strongest.'}</p>
               : <p className="xi-ai-waiting">{judgmentMessage || `Waiting for ${data.teams.length - data.submissions.filter(submission => submission.status === 'submitted').length} more team(s) to submit. The AI will compare all XIs after every team has submitted.`}</p>}
       </section>}
+      <SubmittedLineups lineups={data.roomLineups} />
       {data.teams.length === 0
         ? <section className="panel xi-empty"><UsersRound /><h2>No teams in this room</h2><p>Create a team before making a Playing XI.</p></section>
         : <>

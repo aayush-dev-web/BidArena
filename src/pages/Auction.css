@@ -852,6 +852,110 @@
   min-width: 0;
 }
 
+.auction-own-budget {
+  margin-top: 7px;
+  padding: 7px 10px;
+  border-color: #c6f36a35;
+  background: #c6f36a0b;
+}
+
+.auction-own-budget > span {
+  flex: 1;
+}
+
+.auction-own-budget small {
+  margin-bottom: 2px;
+  font-size: 8px;
+}
+
+.auction-own-budget strong {
+  display: block;
+  color: #d7f3a5;
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.auction-quick-bids {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.auction-quick-bid {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.auction-bid-activity {
+  display: grid;
+  gap: 5px;
+  margin-top: 7px;
+  padding: 7px 9px;
+  border: 1px solid #ffffff12;
+  border-radius: 8px;
+  background: #101721a8;
+}
+
+.auction-bid-activity > strong {
+  color: #cbd4df;
+  font-size: 9px;
+}
+
+.auction-bid-activity ol {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auction-bid-activity li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 3px;
+  border-top: 1px solid #ffffff0d;
+}
+
+.auction-bid-activity li > span {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.auction-bid-activity li strong {
+  overflow: hidden;
+  color: #e6ebf0;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auction-bid-activity li small {
+  overflow: hidden;
+  color: #909ba8;
+  font-size: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auction-bid-activity li b {
+  flex: 0 0 auto;
+  color: #c6f36a;
+  font-size: 9px;
+}
+
+.auction-bid-activity p {
+  margin: 0;
+  color: #9da7b3;
+  font-size: 8px;
+}
+
 .auction-bid-button {
   width: 100%;
   min-height: 54px;
@@ -1278,6 +1382,11 @@
   color: #909aa7;
   font-size: 9px;
   text-align: center;
+}
+
+.auction-reauction-player-button {
+  margin-top: 5px;
+  white-space: nowrap;
 }
 
 @media (max-width: 1120px) {
@@ -1841,9 +1950,39 @@
   .auction-stats-disclosure,
   .auction-result,
   .live-auction-teams,
-  .auction-own-budget,
   .auction-bid-note {
     display: none;
+  }
+
+  .auction-own-budget {
+    display: flex;
+    gap: 8px;
+    margin-top: 3px;
+    padding: 4px 6px;
+  }
+
+  .auction-own-budget small {
+    font-size: 6px;
+  }
+
+  .auction-own-budget strong {
+    font-size: 10px;
+  }
+
+  .auction-quick-bid {
+    min-height: 25px;
+    padding: 0 3px;
+    font-size: 8px;
+  }
+
+  .auction-bid-activity {
+    gap: 3px;
+    margin-top: 3px;
+    padding: 4px 6px;
+  }
+
+  .auction-bid-activity li {
+    padding-top: 2px;
   }
 
   .auction-inline-bid-controls {

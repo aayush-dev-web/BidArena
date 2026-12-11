@@ -58,6 +58,39 @@ export type XISubmission = {
   team?: { id: string; team_name: string; logo_url: string | null; owner_id: string }
 }
 
+export type RoomSubmittedLineup = {
+  team_id: string
+  team_name: string
+  team_logo_url: string | null
+  owner_name: string
+  players: Array<XISelection & { player: XISelection['player'] }>
+}
+
+export type PublicSubmittedXI = {
+  room_id: string
+  room_name: string
+  match_format: MatchFormat
+  team_id: string
+  team_name: string
+  team_logo_url: string | null
+  owner_id: string
+  owner_name: string
+  owner_avatar_url: string | null
+  submitted_at: string | null
+  players: Array<{
+    player_id: string
+    name: string
+    photo_url: string | null
+    country: string | null
+    role: string
+    speciality: string | null
+    batting_position: number
+    is_captain: boolean
+    is_vice_captain: boolean
+    is_wicketkeeper: boolean
+  }>
+}
+
 export type TeamAnalysis = {
   id: string
   room_id: string
@@ -123,6 +156,7 @@ export type PlayingXIData = {
   submission: XISubmission | null
   lineup: XISelection[]
   submissions: XISubmission[]
+  roomLineups: RoomSubmittedLineup[]
   analysis: TeamAnalysis | null
   roomAnalyses: TeamAnalysis[]
   roomJudgment: RoomTeamJudgment | null

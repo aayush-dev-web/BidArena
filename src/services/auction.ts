@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase'
 import type {
   AuctionBid,
   AuctionBudget,
+  AuctionLiveState,
   AuctionPlayer,
   AuctionPurchase,
   AuctionState,
@@ -121,20 +122,15 @@ export async function getAuctionSnapshot(roomId: string): Promise<AuctionSnapsho
   }
 }
 
-export async function getAuctionLiveState(roomId: string): Promise<AuctionState | null> {
+export async function getAuctionLiveState(roomId: string): Promise<AuctionLiveState | null> {
   const { data, error } = await client()
     .from('auction_state')
-    .select('*, current:auction_players!auction_state_current_player_id_fkey(*, player:players!auction_players_player_id_fkey(*, player_format_stats(*))), highest_team:teams!auction_state_highest_bid_team_id_fkey(id,team_name,logo_url)')
+    .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,updated_at')
     .eq('room_id', roomId)
     .maybeSingle()
   if (error) throw error
   if (!data) return null
-  const row = data as Record<string, unknown>
-  return {
-    ...row,
-    current: firstRelation(row.current) ? normalizeLot(row.current) : null,
-    highest_team: firstRelation(row.highest_team),
-  } as AuctionState
+  return data as AuctionLiveState
 }
 
 export async function searchAuctionCatalog(roomId: string, search: string, country: string, speciality: string, grade: string): Promise<PlayerCatalogEntry[]> {
@@ -264,6 +260,14 @@ export async function placeAuctionBid(
 
 export async function controlAuction(roomId: string, action: 'pause' | 'resume' | 'next' | 'unsold_round' | 'mark_unsold' | 'end') {
   const { error } = await client().rpc('control_auction', { p_room_id: roomId, p_action: action })
+  if (error) throw error
+}
+
+export async function reauctionUnsoldPlayer(roomId: string, auctionPlayerId: string) {
+  const { error } = await client().rpc('reauction_unsold_player', {
+    p_room_id: roomId,
+    p_auction_player_id: auctionPlayerId,
+  })
   if (error) throw error
 }
 

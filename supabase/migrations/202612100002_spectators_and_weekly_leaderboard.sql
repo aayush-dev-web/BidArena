@@ -147,6 +147,21 @@ before insert on public.bids
 for each row
 execute function public.prevent_spectator_auction_bids();
 
+drop policy if exists playing_xi_players_submitted_room_read on public.playing_xi_players;
+create policy playing_xi_players_submitted_room_read
+on public.playing_xi_players
+for select
+to authenticated
+using (
+  exists (
+    select 1
+    from public.playing_xi_submissions submission
+    where submission.id = submission_id
+      and submission.status = 'submitted'
+      and public.is_room_member(submission.room_id)
+  )
+);
+
 create table if not exists public.weekly_auction_points (
   id uuid primary key default gen_random_uuid(),
   week_start date not null,
@@ -335,6 +350,7 @@ begin
         'username', profile.username,
         'avatar_url', profile.avatar_url,
         'points', totals.points,
+        'room_id', best_team.room_id,
         'team_id', best_team.id,
         'team_name', best_team.team_name,
         'team_logo_url', best_team.logo_url
@@ -347,7 +363,7 @@ begin
       ) totals
       join public.profiles profile on profile.id = totals.user_id
       left join lateral (
-        select team.id, team.team_name, team.logo_url
+        select team.id, team.team_name, team.logo_url, point.room_id
         from public.weekly_auction_points point
         join public.teams team on team.id = point.team_id
         where point.week_start = current_week and point.user_id = totals.user_id
@@ -408,3 +424,121 @@ end;
 $$;
 revoke all on function public.get_weekly_auction_leaderboard() from public, anon;
 grant execute on function public.get_weekly_auction_leaderboard() to authenticated;
+
+create or replace function public.get_my_auction_badges()
+returns text[]
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_user_id uuid := auth.uid();
+  badges text[] := array[]::text[];
+  current_week date := date_trunc('week', current_date)::date;
+  previous_week date := date_trunc('week', current_date)::date - 7;
+  previous_leader record;
+begin
+  if current_user_id is null then raise exception 'Sign in to view your auction badges'; end if;
+
+  if not exists (
+    select 1 from public.weekly_auction_awards where week_start = previous_week
+  ) then
+    select point.user_id, sum(point.points) as points
+    into previous_leader
+    from public.weekly_auction_points point
+    where point.week_start = previous_week
+    group by point.user_id
+    order by sum(point.points) desc, point.user_id
+    limit 1;
+    if found then
+      insert into public.weekly_auction_awards(week_start, user_id, points, award_reason)
+      values (previous_week, previous_leader.user_id, previous_leader.points, 'week_end')
+      on conflict (week_start) do nothing;
+    end if;
+  end if;
+
+  if exists (
+    select 1
+    from (
+      select point.user_id
+      from public.weekly_auction_points point
+      join public.profiles profile on profile.id = point.user_id
+      where point.week_start = current_week
+      group by point.user_id, profile.full_name
+      order by sum(point.points) desc, profile.full_name, point.user_id
+      limit 1
+    ) leader
+    where leader.user_id = current_user_id
+  ) then
+    badges := array_append(badges, 'leaderboard_leader');
+  end if;
+
+  if exists (
+    select 1 from public.weekly_auction_awards award
+    where award.user_id = current_user_id
+  ) then
+    badges := array_append(badges, 'best_auction_player');
+  end if;
+
+  return badges;
+end;
+$$;
+revoke all on function public.get_my_auction_badges() from public, anon;
+grant execute on function public.get_my_auction_badges() to authenticated;
+
+create or replace function public.get_submitted_playing_xi(p_room_id uuid, p_team_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  result jsonb;
+begin
+  if auth.uid() is null then raise exception 'Sign in to view a submitted Playing XI'; end if;
+
+  select jsonb_build_object(
+    'room_id', room.id,
+    'room_name', room.room_name,
+    'match_format', room.match_format,
+    'team_id', team.id,
+    'team_name', team.team_name,
+    'team_logo_url', team.logo_url,
+    'owner_id', team.owner_id,
+    'owner_name', profile.full_name,
+    'owner_avatar_url', profile.avatar_url,
+    'submitted_at', submission.submitted_at,
+    'players', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'player_id', lineup.player_id,
+        'name', player.name,
+        'photo_url', player.photo_url,
+        'country', player.country,
+        'role', player.role,
+        'speciality', player.speciality,
+        'batting_position', lineup.batting_position,
+        'is_captain', lineup.is_captain,
+        'is_vice_captain', lineup.is_vice_captain,
+        'is_wicketkeeper', lineup.is_wicketkeeper
+      ) order by lineup.batting_position)
+      from public.playing_xi_players lineup
+      join public.players player on player.id = lineup.player_id
+      where lineup.submission_id = submission.id
+    ), '[]'::jsonb)
+  )
+  into result
+  from public.auction_rooms room
+  join public.teams team on team.room_id = room.id and team.id = p_team_id
+  join public.profiles profile on profile.id = team.owner_id
+  join public.playing_xi_submissions submission
+    on submission.room_id = room.id
+    and submission.team_id = team.id
+    and submission.status = 'submitted'
+  where room.id = p_room_id;
+
+  if result is null then raise exception 'No submitted Playing XI was found for this team'; end if;
+  return result;
+end;
+$$;
+revoke all on function public.get_submitted_playing_xi(uuid, uuid) from public, anon;
+grant execute on function public.get_submitted_playing_xi(uuid, uuid) to authenticated;

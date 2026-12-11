@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import type { PlayingXIData, RoomTeamJudgment, TeamAnalysis, XIPlayer, XISelection, XISettings, XISubmission } from '../types/playingXI'
+import type { PlayingXIData, PublicSubmittedXI, RoomSubmittedLineup, RoomTeamJudgment, TeamAnalysis, XIPlayer, XISelection, XISettings, XISubmission } from '../types/playingXI'
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured. Add the required environment variables and restart the app.')
@@ -22,7 +22,7 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     .eq('id', roomId).single()
   if (roomResult.error) throw roomResult.error
 
-  const [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult, judgmentResult] = await Promise.all([
+  const [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult, judgmentResult, roomLineupsResult] = await Promise.all([
     db.from('teams')
       .select('id,room_id,owner_id,team_name,logo_url,owner:profiles!teams_owner_id_fkey(full_name)')
       .eq('room_id', roomId).order('created_at'),
@@ -38,8 +38,13 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     db.from('trading_windows').select('id,status').eq('room_id', roomId),
     db.from('trade_proposals').select('id').eq('room_id', roomId).eq('status', 'pending').limit(1),
     db.from('room_team_judgments').select('*').eq('room_id', roomId).eq('match_format', roomResult.data.match_format).maybeSingle(),
+    db.from('playing_xi_players')
+      .select('player_id,batting_position,is_captain,is_vice_captain,is_wicketkeeper,submission:playing_xi_submissions!inner(room_id,team_id,status,team:teams!playing_xi_submissions_team_id_fkey(id,team_name,logo_url,owner:profiles!teams_owner_id_fkey(full_name))),player:players!playing_xi_players_player_id_fkey(id,name,country,role,speciality,photo_url)')
+      .eq('submission.room_id', roomId)
+      .eq('submission.status', 'submitted')
+      .order('batting_position'),
   ])
-  for (const result of [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult, judgmentResult]) {
+  for (const result of [teamsResult, settingsResult, submissionsResult, analysesResult, auctionStateResult, auctionPlayersResult, tradingWindowsResult, pendingTradesResult, judgmentResult, roomLineupsResult]) {
     if (result.error) throw result.error
   }
   const teams = (teamsResult.data ?? []).map(team => ({
@@ -53,6 +58,31 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     ...row,
     team: one(row.team),
   })) as XISubmission[]
+  const roomLineupsByTeam = new Map<string, RoomSubmittedLineup>()
+  for (const value of roomLineupsResult.data ?? []) {
+    const row = value as Record<string, unknown>
+    const submissionRow = one(row.submission) as Record<string, unknown> | null
+    const team = one(submissionRow?.team as Record<string, unknown> | Record<string, unknown>[] | null) as Record<string, unknown> | null
+    if (!submissionRow || !team || typeof submissionRow.team_id !== 'string') continue
+    const teamId = submissionRow.team_id
+    const owner = one(team.owner as Record<string, unknown> | Record<string, unknown>[] | null) as Record<string, unknown> | null
+    const lineup = roomLineupsByTeam.get(teamId) ?? {
+      team_id: teamId,
+      team_name: typeof team.team_name === 'string' ? team.team_name : 'Team',
+      team_logo_url: typeof team.logo_url === 'string' ? team.logo_url : null,
+      owner_name: typeof owner?.full_name === 'string' ? owner.full_name : 'Team owner',
+      players: [],
+    }
+    lineup.players.push({
+      player_id: String(row.player_id),
+      batting_position: Number(row.batting_position),
+      is_captain: Boolean(row.is_captain),
+      is_vice_captain: Boolean(row.is_vice_captain),
+      is_wicketkeeper: Boolean(row.is_wicketkeeper),
+      player: one(row.player as Record<string, unknown> | Record<string, unknown>[] | null) as XISelection['player'],
+    })
+    roomLineupsByTeam.set(teamId, lineup)
+  }
 
   let purchases: XIPlayer[] = []
   let submission: XISubmission | null = null
@@ -124,6 +154,7 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     submission,
     lineup,
     submissions: submissionRows,
+    roomLineups: [...roomLineupsByTeam.values()],
     analysis,
     roomAnalyses: (analysesResult.data ?? []).map(row => ({ ...row, team: one(row.team) })) as TeamAnalysis[],
     roomJudgment: judgmentResult.data as RoomTeamJudgment | null,
@@ -206,4 +237,30 @@ export async function requestRoomTeamJudgment(roomId: string): Promise<RoomTeamJ
   if (data?.error) throw new Error(data.error)
   if (!data?.judgment) throw new Error('The server did not return an AI lineup judgment.')
   return data.judgment as RoomTeamJudgment
+}
+
+export async function getSubmittedPlayingXI(roomId: string, teamId: string): Promise<PublicSubmittedXI> {
+  const { data, error } = await client().rpc('get_submitted_playing_xi', {
+    p_room_id: roomId,
+    p_team_id: teamId,
+  })
+  if (error) throw error
+  if (typeof data !== 'object' || data === null || !('players' in data) || !Array.isArray(data.players)) {
+    throw new Error('The server returned an invalid submitted Playing XI.')
+  }
+  const value = data as Record<string, unknown>
+  const players = value.players
+  const requiredTextFields = ['room_id', 'room_name', 'match_format', 'team_id', 'team_name', 'owner_id', 'owner_name']
+  if (!Array.isArray(players) || requiredTextFields.some(field => typeof value[field] !== 'string')) {
+    throw new Error('The server returned incomplete submitted Playing XI details.')
+  }
+  for (const player of players) {
+    if (typeof player !== 'object' || player === null
+      || !('player_id' in player) || typeof player.player_id !== 'string'
+      || !('name' in player) || typeof player.name !== 'string'
+      || !('batting_position' in player) || typeof player.batting_position !== 'number') {
+      throw new Error('The server returned invalid player details in the submitted Playing XI.')
+    }
+  }
+  return value as unknown as PublicSubmittedXI
 }

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { updateProfile, uploadImage } from '../services/data'
 import { validateUsername } from '../lib/utils'
 import { Avatar } from '../components/Layout'
+import { AuctionAchievementBadges } from '../components/AuctionAchievementBadges'
 import { Alert, Button, Input } from '../components/UI'
 import './Profile.css'
 
@@ -105,7 +106,11 @@ export default function Profile() {
                 }} />
               </label>
             </div>
-            <div><h2>{name || 'Your name'}</h2><p>{user?.email}</p></div>
+            <div className="profile-identity-copy"><h2>{name || 'Your name'}</h2><p>{user?.email}</p></div>
+            <section className="profile-achievements" aria-label="Auction achievements">
+              <strong>Achievement badges</strong>
+              <AuctionAchievementBadges showEmpty />
+            </section>
           </div>
           <div className="dashboard-hero-photo-settings">
             <div className="dashboard-hero-photo-preview">

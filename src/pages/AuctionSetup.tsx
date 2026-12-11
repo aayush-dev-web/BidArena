@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, Download, Plus, Search, Shield, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, Plus, Search, Shield, Trash2 } from 'lucide-react'
 import { Alert, Button, Select } from '../components/UI'
 import { PageLoading } from '../components/Layout'
 import { useAuth } from '../context/AuthContext'
 import { formatAuctionCurrency, readableError } from '../lib/utils'
-import { addPlayerToAuction, getAuctionSnapshot, getPopularAuctionPlayers, importPlayerCatalog, removePlayerFromAuction, reorderAuctionPlayer, searchAuctionCatalog, type PopularAuctionPlayer } from '../services/auction'
+import { addPlayerToAuction, getAuctionSnapshot, getPopularAuctionPlayers, importPlayerCatalog, removePlayerFromAuction, searchAuctionCatalog, type PopularAuctionPlayer } from '../services/auction'
 import { loadBundledPlayerCatalog, loadBundledPlayerCountries } from '../services/playerCatalog'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import { getRoomDetails } from '../services/data'
@@ -141,19 +141,6 @@ export default function AuctionSetup() {
     }
   }
 
-  const movePlayer = async (player: AuctionPlayer, newOrder: number) => {
-    setBusy(true)
-    setError('')
-    try {
-      await reorderAuctionPlayer(id, player.id, newOrder)
-      await load()
-    } catch (reason) {
-      setError(readableError(reason))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   if (loading) return <PageLoading label="Loading the auction player pool..." />
   if (!room) return <div className="narrow-page"><Alert>{error || 'Room not found or you do not have access.'}</Alert></div>
   if (!isHost) return <section className="panel auction-message"><Alert>Only the room host can manage the auction player pool.</Alert><Link className="button button-secondary" to={`/rooms/${id}`}>Back to room</Link></section>
@@ -172,18 +159,16 @@ export default function AuctionSetup() {
         <Button variant="secondary" onClick={() => void importBundled()} loading={busy}><Download size={15} />{importProgress ? `Importing ${importProgress.done}/${importProgress.total}` : 'Import/refresh bundled catalog'}</Button>
       </section>
       <section className="panel auction-pool-panel">
-        <div className="panel-heading"><div><span className="eyebrow">AUCTION ORDER</span><h2>Selected players <span className="count-badge">{queued.length}</span></h2></div></div>
+        <div className="panel-heading"><div><span className="eyebrow">PLAYER POOL</span><h2>Selected players <span className="count-badge">{queued.length}</span></h2><p>The auction draws each next player at random from this pool.</p></div></div>
         {queued.length === 0
           ? <div className="compact-empty"><strong>Your auction list is empty</strong><p>Import the bundled catalog, then select players below.</p></div>
           : <ol className="auction-player-list">
-              {queued.map((player, index) => (
+              {queued.map(player => (
                 <li className="auction-player-row" key={player.id}>
-                  <span className="auction-order">{index + 1}</span>
+                  <span className="auction-order"><Shield size={14} /></span>
                   <div className="auction-player-main"><strong>{player.player.name}</strong><small>{player.player.country || 'Country not set'} · {player.player.role}</small></div>
                   <strong className="auction-price">{formatAuctionCurrency(player.base_price)}</strong>
                   <div className="auction-row-actions">
-                    <button className="icon-button" disabled={busy || index === 0} title="Move player up" aria-label={`Move ${player.player.name} up`} onClick={() => void movePlayer(player, index)}><ArrowUp size={15} /></button>
-                    <button className="icon-button" disabled={busy || index === queued.length - 1} title="Move player down" aria-label={`Move ${player.player.name} down`} onClick={() => void movePlayer(player, index + 2)}><ArrowDown size={15} /></button>
                     <button className="icon-button danger-icon" disabled={busy} title="Remove player" aria-label={`Remove ${player.player.name}`} onClick={() => void removePlayer(player)}><Trash2 size={15} /></button>
                   </div>
                 </li>

@@ -6,6 +6,7 @@ export type WeeklyAuctionStanding = {
   username: string | null
   avatar_url: string | null
   points: number
+  room_id: string | null
   team_id: string | null
   team_name: string | null
   team_logo_url: string | null

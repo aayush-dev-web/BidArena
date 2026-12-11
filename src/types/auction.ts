@@ -67,9 +67,15 @@ export interface AuctionState {
   paused_remaining_seconds: number | null
   status: AuctionStateStatus
   minimum_squad_reauction_started: boolean
+  updated_at: string
   current: AuctionPlayer | null
   highest_team: Pick<Team, 'id' | 'team_name' | 'logo_url'> | null
 }
+
+export type AuctionLiveState = Pick<
+  AuctionState,
+  'room_id' | 'current_player_id' | 'current_bid' | 'highest_bid_team_id' | 'countdown_ends_at' | 'paused_remaining_seconds' | 'status' | 'updated_at'
+>
 
 export interface AuctionBudget {
   room_id: string

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { initials } from '../lib/utils'
+import { AuctionAchievementBadges } from './AuctionAchievementBadges'
 import {
   getUnreadAnnouncementCount,
   getUserAnnouncements,
@@ -121,7 +122,7 @@ export function AppLayout() {
           <NavLink to="/players"><UserRound />Players</NavLink>
           <NavLink to="/trades"><ArrowLeftRight />Trades</NavLink>
           <NavLink to="/teams"><UsersRound />Teams</NavLink>
-          <NavLink to="/profile"><CircleUserRound />Profile</NavLink>
+          <NavLink to="/profile"><CircleUserRound /><span>Profile</span><AuctionAchievementBadges compact /></NavLink>
           <NavLink to="/help"><CircleHelp />Help &amp; Support</NavLink>
         </nav>
         <div className="sidebar-promo">
@@ -174,6 +175,7 @@ export function AppLayout() {
           <div className="profile-menu-wrap">
             <button className="profile-trigger" onClick={() => { setOpen(!open); setNotificationsOpen(false) }} aria-expanded={open}>
               <Avatar name={name} url={profile?.avatar_url} />
+              <AuctionAchievementBadges compact />
               <span className="profile-trigger-name">{name}</span>
               <ChevronDown size={15} />
             </button>

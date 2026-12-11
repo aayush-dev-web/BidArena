@@ -34,6 +34,29 @@ const availablePlayerPhotos = new Set([
   'sunil-narine', 'suresh-raina', 'tamim-khan', 'tillakaratne-dilshan',
   'travis-head', 'virender-sehwag', 'viv-richards', 'yashasvi-jaiswal',
   'younis-khan', 'yusuf-pathan', 'yuvraj-singh',
+  'ajinkya-rahane', 'ajit-agarkar', 'ambati-rayudu', 'amit-mishra',
+  'arshdeep-singh', 'ashish-nehra', 'ashok-dinda', 'avesh-khan',
+  'chetan-sakariya', 'devdutt-padikkal', 'dhawal-kulkarni', 'dhruv-jurel', 'varun-vinod',
+  'sreenath-aravind',
+  'barinder-sran', 'bhardwaj-sudharsan', 'cameron-boyce', 'christopher-green',
+  'deepak-chahar', 'dinesh-karthik', 'george-hogg', 'gundappa-viswanath',
+  'harshit-rana', 'ishan-kishan', 'ishant-sharma', 'jitesh-sharma',
+  'joginder-sharma', 'kedar-jadhav', 'khaleel-ahmed', 'lakshmipathy-balaji',
+  'mandeep-singh', 'manish-pandey', 'manoj-tiwary', 'matthew-hayden',
+  'matthew-kuhnemann', 'matthew-wade', 'mayank-markande', 'mayank-yadav',
+  'michael-hussey', 'mitchell-johnson', 'mohammed-siraj', 'mohit-sharma',
+  'mukesh-kumar', 'munaf-patel', 'murali-kartik', 'muralikrishna-krishna',
+  'murali-vijay', 'naman-dhir', 'naman-ojha', 'navdeep-saini', 'parthiv-patel',
+  'parvez-zargar', 'parvinder-awana', 'pragyan-ojha', 'praveenkumar-singh',
+  'prithvi-shaw', 'rahul-chahar', 'rahul-sharma', 'rahul-tripathi',
+  'ravi-bishnoi', 'ravisrinivasan-kishore', 'rinku-singh', 'robin-uthappa',
+  'rudra-singh', 'ruturaj-gaikwad', 'sandeep-sharma', 'sanju-samson',
+  'sankarankutty-warrier', 'shanthakumaran-sreesanth', 'shikhar-dhawan',
+  'shivam-mavi', 'shreyas-iyer', 'siddarth-kaul', 'sourav-ganguly',
+  'subramaniam-badrinath', 'suryakumar-yadav', 'suryansh-shedge',
+  'thangarasu-natarajan', 'tilak-varma', 'tushar-deshpande',
+  'umeshkumar-yadav', 'umran-malik', 'vaibhav-sooryavanshi', 'vvs-laxman',
+  'yash-thakur', 'yuzvendra-chahal',
   'benjamin-stokes', 'courtney-walsh', 'curtly-ambrose', 'dale-steyn',
   'daniel-vettori', 'ian-botham', 'jacques-kallis', 'jason-holder',
   'jofra-archer', 'kagiso-rabada', 'kapil-dev', 'karan-kc', 'mark-adair',
@@ -103,6 +126,7 @@ const availablePlayerPhotos = new Set([
 
 const nonJpegPlayerPhotos: Record<string, string> = {
   'daniel-vettori': 'avif',
+  'lakshmipathy-balaji': 'webp',
 }
 
 export function getLocalPlayerPhoto(playerName: string): string | null {

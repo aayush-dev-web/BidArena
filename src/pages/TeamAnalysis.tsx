@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BarChart3, Shield, Sparkles } from 'lucide-react'
 import { Alert, Button } from '../components/UI'
 import { PageLoading } from '../components/Layout'
+import { SubmittedLineups } from '../components/SubmittedLineups'
 import { useAuth } from '../context/AuthContext'
 import { readableError } from '../lib/utils'
 import { supabase } from '../lib/supabase'
@@ -124,6 +125,7 @@ export default function TeamAnalysisPage() {
             </button>
           ))}</div>}
       </section>
+      <SubmittedLineups lineups={data.roomLineups} />
 
       {analyses.length > 1 && <section className="panel analysis-comparison">
         <div className="analysis-section-heading"><div><span className="eyebrow">CATEGORY COMPARISON</span><h2>Team-by-team ratings</h2><p>Comparing the highest-ranked analyzed teams by each deterministic category score.</p></div></div>
