@@ -126,6 +126,10 @@ const availablePlayerPhotos = new Set([
   'virandeep-singh', 'washington-sundar', 'wayne-madsen', 'william-jacks',
   'yasim-murtaza', 'zeeshan-kukihel',
   'allan-border', 'travis-birt', 'usman-khawaja', 'xavier-doherty',
+  'abdur-razzak', 'abu-chowdhury', 'abu-rony', 'abul-hasan', 'al-islam',
+  'al-amin-hossain', 'arafat-sunny', 'don-bradman', 'mohammad-bijoy',
+  'nicolas-maddinson', 'shaun-marsh', 'shaun-tait', 'simon-katich',
+  'spencer-johnson', 'stephen-o-keefe', 'tanveer-sangha', 'timothy-paine',
 ])
 
 const nonJpegPlayerPhotos: Record<string, string> = {
