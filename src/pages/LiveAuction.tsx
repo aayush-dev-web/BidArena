@@ -364,6 +364,8 @@ export default function LiveAuction() {
       audio.onended = null
       featuredAudio.pause()
       featuredAudio.currentTime = 0
+      featuredAudio.onplaying = null
+      featuredAudio.ontimeupdate = null
       soldAudio.current = null
       aPlusAudio.current = null
     }
@@ -666,13 +668,27 @@ export default function LiveAuction() {
     if (aPlusAudioTimeout.current !== null) window.clearTimeout(aPlusAudioTimeout.current)
     audio.pause()
     audio.currentTime = 0
-    void audio.play().then(() => {
-      aPlusAudioTimeout.current = window.setTimeout(() => {
-        audio.pause()
-        audio.currentTime = 0
-        aPlusAudioTimeout.current = null
-      }, 2700)
-    }).catch(reason => {
+    const stopAudio = () => {
+      if (aPlusAudioTimeout.current !== null) window.clearTimeout(aPlusAudioTimeout.current)
+      aPlusAudioTimeout.current = null
+      audio.pause()
+      audio.currentTime = 0
+      audio.onplaying = null
+      audio.ontimeupdate = null
+    }
+    const stopTimer = () => {
+      aPlusAudioTimeout.current = window.setTimeout(stopAudio, 2700)
+    }
+    audio.onplaying = () => {
+      if (aPlusAudioTimeout.current !== null) window.clearTimeout(aPlusAudioTimeout.current)
+      stopTimer()
+    }
+    audio.ontimeupdate = () => {
+      if (audio.currentTime >= 2.7) stopAudio()
+    }
+    stopTimer()
+    void audio.play().catch(reason => {
+      stopAudio()
       audioEnabledRef.current = false
       setAudioEnabled(false)
       lastIntroducedPlayerId.current = null
