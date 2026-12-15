@@ -92,10 +92,10 @@ export default function LiveAuction() {
   const lastIntroducedPlayerId = useRef<string | null>(null)
   const soldAudio = useRef<HTMLAudioElement | null>(null)
   const aPlusAudio = useRef<HTMLAudioElement | null>(null)
-  const soldAudioTimeout = useRef<number | null>(null)
   const aPlusAudioTimeout = useRef<number | null>(null)
   const previousLotStatuses = useRef<Map<string, AuctionSnapshot['lots'][number]['status']> | null>(null)
-  const pendingSoldSound = useRef<string | null>(null)
+  const playedSoldSounds = useRef(new Set<string>())
+  const [pendingSoldSound, setPendingSoldSound] = useState<string | null>(null)
 
   const refresh = useCallback(async (includeRoom = true, fullAuction = true) => {
     if (refreshInProgress.current) {
@@ -109,20 +109,21 @@ export default function LiveAuction() {
       const previousSnapshot = snapshotRef.current
       const auctionPromise = fullAuction || !previousSnapshot
         ? getAuctionSnapshot(id)
-        : getAuctionLiveActivity(id, previousSnapshot.state?.current_player_id ?? null).then(activity => {
+        : getAuctionLiveActivity(id, previousSnapshot.state?.current_player_id ?? null, true).then(activity => {
           const previousState = previousSnapshot.state
           const nextState = activity.state
           if (!previousState || !nextState) return getAuctionSnapshot(id)
-          const currentChanged = previousState.current_player_id !== nextState.current_player_id
-          if (currentChanged && nextState.current_player_id && !activity.current) {
+          if (nextState.current_player_id && !activity.current) {
             return getAuctionSnapshot(id)
           }
-          const current = currentChanged ? activity.current ?? null : previousState.current
+          const current = activity.current ?? null
           const highestTeam = nextState.highest_bid_team_id
             ? previousSnapshot.budgets.find(budget => budget.team_id === nextState.highest_bid_team_id)?.team ?? null
             : null
-          const lots = currentChanged && current
-            ? [...previousSnapshot.lots.filter(lot => lot.id !== current.id), current]
+          const lots = current
+            ? previousSnapshot.lots.some(lot => lot.id === current.id)
+              ? previousSnapshot.lots.map(lot => lot.id === current.id ? current : lot)
+              : [...previousSnapshot.lots, current]
             : previousSnapshot.lots
           return {
             ...previousSnapshot,
@@ -209,6 +210,18 @@ export default function LiveAuction() {
           && 'table' in payload && typeof payload.table === 'string'
           ? payload.table
           : ''
+        if (table === 'auction_players' && typeof payload === 'object' && payload !== null) {
+          const current = 'new' in payload && typeof payload.new === 'object' && payload.new !== null
+            ? payload.new as Record<string, unknown>
+            : null
+          const previous = 'old' in payload && typeof payload.old === 'object' && payload.old !== null
+            ? payload.old as Record<string, unknown>
+            : null
+          if (current?.status === 'sold' && previous?.status !== 'sold' && typeof current.id === 'string'
+            && !playedSoldSounds.current.has(current.id)) {
+            setPendingSoldSound(current.id)
+          }
+        }
         const roomChanged = ['teams', 'room_participants', 'auction_rooms'].includes(table)
         const auctionPoolChanged = ['auction_players', 'auction_team_budgets', 'team_purchases'].includes(table)
         scheduleRealtimeRefresh(roomChanged, roomChanged || auctionPoolChanged)
@@ -288,15 +301,18 @@ export default function LiveAuction() {
     const featuredAudio = new Audio('/audio/a-plus.mp3')
     audio.preload = 'auto'
     audio.volume = 1
+    audio.onended = () => { audio.currentTime = 0 }
     featuredAudio.preload = 'auto'
     featuredAudio.volume = 1
+    audio.load()
+    featuredAudio.load()
     soldAudio.current = audio
     aPlusAudio.current = featuredAudio
     return () => {
-      if (soldAudioTimeout.current !== null) window.clearTimeout(soldAudioTimeout.current)
       if (aPlusAudioTimeout.current !== null) window.clearTimeout(aPlusAudioTimeout.current)
       audio.pause()
       audio.currentTime = 0
+      audio.onended = null
       featuredAudio.pause()
       featuredAudio.currentTime = 0
       soldAudio.current = null
@@ -459,16 +475,17 @@ export default function LiveAuction() {
     previousLotStatuses.current = currentStatuses
     if (!previousStatuses) return
 
-    const newlySold = lots.find(lot => lot.status === 'sold' && previousStatuses.get(lot.id) !== 'sold')
-    if (newlySold) pendingSoldSound.current = newlySold.id
+    const newlySold = lots.find(lot => lot.status === 'sold'
+      && previousStatuses.get(lot.id) !== 'sold'
+      && !playedSoldSounds.current.has(lot.id))
+    if (newlySold) setPendingSoldSound(newlySold.id)
   }, [snapshot?.lots])
 
   useEffect(() => {
-    const outcomeKey = pendingSoldSound.current
+    const outcomeKey = pendingSoldSound
     if (!audioEnabled || !outcomeKey) return
     const audio = soldAudio.current
     if (!audio) return
-    if (soldAudioTimeout.current !== null) window.clearTimeout(soldAudioTimeout.current)
     audio.pause()
     audio.currentTime = 0
     audio.muted = false
@@ -478,19 +495,16 @@ export default function LiveAuction() {
       try {
         if (context && context.state !== 'running') await context.resume()
         await audio.play()
-        if (pendingSoldSound.current === outcomeKey) pendingSoldSound.current = null
-        soldAudioTimeout.current = window.setTimeout(() => {
-          audio.pause()
-          audio.currentTime = 0
-          soldAudioTimeout.current = null
-        }, 1900)
+        playedSoldSounds.current.add(outcomeKey)
+        setPendingSoldSound(current => current === outcomeKey ? null : current)
       } catch (reason) {
         audioEnabledRef.current = false
         setAudioEnabled(false)
         setError(`Could not play the sold sound: ${readableError(reason)}`)
       }
     })()
-  }, [audioEnabled, snapshot?.lots])
+  }, [audioEnabled, pendingSoldSound, snapshot?.lots])
+
   const statusText = !state
     ? 'Waiting for the host to set up the player pool'
     : awaitingIntroduction
@@ -913,7 +927,9 @@ export default function LiveAuction() {
                       <td><strong>{lot.player.name}</strong><small>{lot.player.role}</small>{lot.reauction_discount_percent > 0 && <small className="auction-discount-note">50% OFF · team finished below 11 players</small>}{lot.reauction_excluded_team_id === myTeam?.id && <small className="auction-discount-note">Your team cannot bid · you can watch</small>}</td>
                       <td><span className={`auction-lot-status status-${lot.status}`}>{playerStatus}</span>
                         {lot.reauction_discount_percent > 0 && <span className="auction-discount-badge" title="50% off starting price">−50%</span>}
-                        {(lot.status === 'sold' || lot.status === 'unsold') && <img className="auction-row-outcome-stamp" src={lot.status === 'sold' ? '/images/sold-stamp.png' : '/images/unsold-stamp.png'} alt={`${playerStatus} stamp`} loading="lazy" />}
+                        {(lot.status === 'sold' || lot.status === 'unsold') && (
+                          <OutcomeStamp key={`${lot.id}-${lot.status}`} outcome={lot.status} compact />
+                        )}
                       </td>
                       <td>{lot.status === 'sold'
                         ? <span className="auction-table-team">{purchasedByMe ? 'Your team' : budget?.team.team_name ?? purchase?.team?.team_name ?? 'Team'}<small>{formatAuctionCurrency(lot.sold_price ?? purchase?.purchase_price ?? 0)}</small></span>
@@ -1012,6 +1028,21 @@ function AuctionPortrait({ name, searchName, photoUrl, fallbackPhotoUrl, isFeatu
         : <Shield size={33} />}
       {credit && <a className="auction-photo-credit" href={credit.sourceUrl} target="_blank" rel="noreferrer">Photo: {credit.artist} · {credit.license}</a>}
     </span>
-    {outcome && <img key={outcome} className="auction-outcome-stamp" src={outcome === 'sold' ? '/images/sold-stamp.png' : '/images/unsold-stamp.png'} alt={`${outcome === 'sold' ? 'Sold' : 'Unsold'} stamp`} />}
+    {outcome && <OutcomeStamp key={outcome} outcome={outcome} />}
   </span>
+}
+
+function OutcomeStamp({ outcome, compact = false }: { outcome: 'sold' | 'unsold'; compact?: boolean }) {
+  const [imageFailed, setImageFailed] = useState(false)
+  const label = outcome === 'sold' ? 'SOLD' : 'UNSOLD'
+  if (imageFailed) {
+    return <span className={`auction-outcome-fallback${compact ? ' is-compact' : ''} is-${outcome}`}>{label}</span>
+  }
+  return <img
+    className={compact ? 'auction-row-outcome-stamp' : 'auction-outcome-stamp'}
+    src={outcome === 'sold' ? '/images/sold-stamp.png' : '/images/unsold-stamp.png'}
+    alt={`${label} stamp`}
+    loading={compact ? 'lazy' : 'eager'}
+    onError={() => setImageFailed(true)}
+  />
 }

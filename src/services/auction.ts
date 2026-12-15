@@ -91,7 +91,11 @@ export async function applyPlayerPreset(roomId: string, presetId: string): Promi
   return data
 }
 
-export async function getAuctionLiveActivity(roomId: string, knownCurrentPlayerId: string | null): Promise<AuctionLiveActivity> {
+export async function getAuctionLiveActivity(
+  roomId: string,
+  knownCurrentPlayerId: string | null,
+  refreshCurrentPlayer = false,
+): Promise<AuctionLiveActivity> {
   const db = client()
   const [stateResult, bidsResult] = await Promise.all([
     db.from('auction_state')
@@ -110,7 +114,7 @@ export async function getAuctionLiveActivity(roomId: string, knownCurrentPlayerI
 
   const state = stateResult.data as AuctionLiveState | null
   let current: AuctionPlayer | null | undefined
-  if (state?.current_player_id !== knownCurrentPlayerId) {
+  if (state?.current_player_id !== knownCurrentPlayerId || refreshCurrentPlayer) {
     if (state?.current_player_id) {
       const { data, error } = await db.from('auction_players')
         .select('id,room_id,player_id,base_price,auction_order,status,sold_team_id,sold_price,round_number,reauction_discount_percent,reauction_excluded_team_id,reauction_original_base_price,unsold_reauctioned,player:players!auction_players_player_id_fkey(id,external_id,name,photo_search_name,photo_url,country,age,batting_hand,bowling_style,role,speciality,base_price,player_format_stats(*))')
