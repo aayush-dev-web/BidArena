@@ -134,7 +134,7 @@ export default function Dashboard() {
           : !leaderboardError && <p className="home-weekly-note">No points have been awarded this week yet. Submit a Playing XI after a completed auction to earn points.</p>}
         {weeklyLeaderboard?.previous_winner && <div className="home-previous-winner">
           <Avatar name={weeklyLeaderboard.previous_winner.full_name} url={weeklyLeaderboard.previous_winner.avatar_url} />
-          <span><small>LAST WEEK</small><strong>{weeklyLeaderboard.previous_winner.full_name}</strong></span>
+          <span className="home-previous-winner-owner"><small>LAST WEEK</small><strong>{weeklyLeaderboard.previous_winner.full_name}</strong></span>
           <span className="home-previous-team">
             {weeklyLeaderboard.previous_winner.team_logo_url
               ? <img src={weeklyLeaderboard.previous_winner.team_logo_url} alt="" />

@@ -1232,7 +1232,8 @@
 
 .home-previous-winner {
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 28px minmax(100px, 1fr) minmax(80px, auto) max-content;
   align-items: center;
   gap: 8px;
   padding: 8px 9px;
@@ -1246,21 +1247,21 @@
   width: 28px;
   height: 28px;
   flex: 0 0 auto;
+  justify-self: center;
 }
 
-.home-previous-winner > span:nth-of-type(1) {
+.home-previous-winner-owner {
   min-width: 0;
   display: grid;
   gap: 2px;
-  flex: 1;
 }
 
-.home-previous-winner > span:nth-of-type(1) small {
+.home-previous-winner-owner small {
   color: #8994a1;
   font-size: 7px;
 }
 
-.home-previous-winner > span:nth-of-type(1) strong {
+.home-previous-winner-owner strong {
   overflow: hidden;
   color: #d7f3a5;
   font-size: 9px;
@@ -1289,6 +1290,7 @@
   flex: 0 0 auto;
   color: #d7f3a5;
   font-size: 9px;
+  white-space: nowrap;
 }
 
 @media (max-width: 520px) {
@@ -1327,12 +1329,12 @@
   }
 
   .home-previous-winner {
-    flex-wrap: wrap;
+    grid-template-columns: 28px minmax(0, 1fr) max-content;
   }
 
   .home-previous-team {
-    flex: 1 1 100%;
-    margin-left: 36px;
+    grid-column: 2 / 4;
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
   }
