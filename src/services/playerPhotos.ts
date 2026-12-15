@@ -125,6 +125,7 @@ const availablePlayerPhotos = new Set([
   'venkatraman-ganesan', 'vijay-shankar', 'vikram-vijh', 'vincent-adewoye',
   'virandeep-singh', 'washington-sundar', 'wayne-madsen', 'william-jacks',
   'yasim-murtaza', 'zeeshan-kukihel',
+  'allan-border', 'travis-birt', 'usman-khawaja', 'xavier-doherty',
 ])
 
 const nonJpegPlayerPhotos: Record<string, string> = {
