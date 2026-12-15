@@ -61,3 +61,5 @@ $$;
 
 revoke all on function public.get_weekly_auction_winner_history() from public, anon;
 grant execute on function public.get_weekly_auction_winner_history() to authenticated;
+
+notify pgrst, 'reload schema';

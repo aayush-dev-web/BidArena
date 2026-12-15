@@ -34,6 +34,7 @@ export type WeeklyAuctionLeaderboard = {
   weekly_winner: WeeklyAuctionAward | null
   previous_winner: WeeklyAuctionAward | null
   winner_history: WeeklyAuctionWinnerHistory[]
+  winner_history_warning: string | null
 }
 
 export async function getWeeklyAuctionLeaderboard(): Promise<WeeklyAuctionLeaderboard> {
@@ -44,26 +45,43 @@ export async function getWeeklyAuctionLeaderboard(): Promise<WeeklyAuctionLeader
   ])
   const { data, error } = leaderboardResult
   if (error) throw error
-  if (historyResult.error) throw historyResult.error
   if (typeof data !== 'object' || data === null || !('week_start' in data) || !('leaderboard' in data)) {
     throw new Error('The server returned an invalid weekly leaderboard.')
   }
   const result = data as WeeklyAuctionLeaderboard
-  if (typeof result.week_start !== 'string' || !Array.isArray(result.leaderboard) || !Array.isArray(historyResult.data)) {
+  if (typeof result.week_start !== 'string' || !Array.isArray(result.leaderboard)) {
     throw new Error('The server returned an invalid weekly leaderboard.')
   }
+  if (!historyResult.error && !Array.isArray(historyResult.data)) {
+    throw new Error('The server returned an invalid weekly winner history.')
+  }
+  const historyRows = historyResult.error
+    ? []
+    : historyResult.data as WeeklyAuctionWinnerHistory[]
+  const weeklyWinner = result.weekly_winner
+    ? { ...result.weekly_winner, points: Number(result.weekly_winner.points) }
+    : null
+  const previousWinner = result.previous_winner
+    ? { ...result.previous_winner, points: Number(result.previous_winner.points) }
+    : null
+  const winnerHistoryWarning = historyResult.error
+    ? historyResult.error.code === 'PGRST202'
+      ? 'All-time winner history is unavailable because its database function is not deployed or the API schema cache has not refreshed. Apply migration 202612150005_weekly_winner_hall_of_fame.sql and refresh the Supabase API schema cache.'
+      : `Weekly winner history could not be loaded: ${historyResult.error.message}`
+    : null
   return {
     ...result,
     leaderboard: result.leaderboard.map(row => ({ ...row, points: Number(row.points) })),
-    weekly_winner: result.weekly_winner
-      ? { ...result.weekly_winner, points: Number(result.weekly_winner.points) }
-      : null,
-    previous_winner: result.previous_winner
-      ? { ...result.previous_winner, points: Number(result.previous_winner.points) }
-      : null,
-    winner_history: historyResult.data.map(row => ({
-      ...row,
-      points: Number(row.points),
-    })) as WeeklyAuctionWinnerHistory[],
+    weekly_winner: weeklyWinner,
+    previous_winner: previousWinner,
+    winner_history: historyResult.error
+      ? [weeklyWinner, previousWinner]
+        .filter((winner): winner is WeeklyAuctionAward => winner !== null)
+        .map(winner => ({ ...winner, room_id: null }))
+      : historyRows.map(row => ({
+          ...row,
+          points: Number(row.points),
+        })) as WeeklyAuctionWinnerHistory[],
+    winner_history_warning: winnerHistoryWarning,
   }
 }

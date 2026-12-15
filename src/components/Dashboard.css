@@ -863,6 +863,16 @@
   background: #c6f36a0d;
 }
 
+.home-weekly-history-warning {
+  padding: 8px 10px;
+  border: 1px solid #e6b45045;
+  border-radius: 8px;
+  color: #e6c77e;
+  background: #e6b4500d;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
 .home-weekly-award-list {
   display: grid;
   gap: 5px;

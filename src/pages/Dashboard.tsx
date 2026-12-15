@@ -106,6 +106,11 @@ export default function Dashboard() {
           <Link className="home-view-all" to="/leaderboard">Full leaderboard <ArrowRight size={14} /></Link>
         </div>
         {leaderboardError && <Alert>{leaderboardError}</Alert>}
+        {weeklyLeaderboard?.winner_history_warning && (
+          <div className="home-weekly-history-warning" role="status">
+            {weeklyLeaderboard.winner_history_warning}
+          </div>
+        )}
         {weeklyLeaderboard?.winner_history.length
           ? <ol className="home-weekly-award-list">
               {weeklyLeaderboard.winner_history.map(winner => (
