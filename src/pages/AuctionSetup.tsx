@@ -218,6 +218,15 @@ export default function AuctionSetup() {
       <section className="panel auction-presets-panel">
         <div className="panel-heading"><div><span className="eyebrow">SHARED PLAYER POOLS</span><h2>Player presets</h2><p>Use a community preset or save this pool for other auction hosts.</p></div></div>
         <div className="auction-presets-controls">
+          <label className="auction-preset-player-search">
+            <span>Search players to add</span>
+            <span className="auction-preset-search-input"><Search size={15} /><input
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Search by player name"
+              aria-label="Search players for the preset player pool"
+            /></span>
+          </label>
           <label>
             Choose a preset
             <select value={selectedPresetId} onChange={event => setSelectedPresetId(event.target.value)} disabled={playerPresets.length === 0}>

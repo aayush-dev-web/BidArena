@@ -252,6 +252,8 @@ export default function AdminDashboard() {
               total={playerTotal}
               page={playerPage}
               pageSize={adminPlayerPageSize}
+              search={search}
+              onSearch={value => { setPlayerPage(0); setSearch(value) }}
               onPageChange={setPlayerPage}
               loading={loading}
               busy={busy}
@@ -526,13 +528,15 @@ type PresetSummary = {
 }
 
 function PlayerPresetManagement({
-  data, rows, total, page, pageSize, onPageChange, loading, busy, onCreate,
+  data, rows, total, page, pageSize, search, onSearch, onPageChange, loading, busy, onCreate,
 }: {
   data: unknown
   rows: AdminRecord[]
   total: number
   page: number
   pageSize: number
+  search: string
+  onSearch: (value: string) => void
   onPageChange: (page: number) => void
   loading: boolean
   busy: boolean
@@ -591,6 +595,12 @@ function PlayerPresetManagement({
     <section className="admin-card admin-table-card">
       <div className="admin-card-heading">
         <div><span className="eyebrow">ACTIVE PLAYER CATALOG</span><h2>{total.toLocaleString()} players</h2><p>Selection is kept while you search and move between pages.</p></div>
+        <label className="admin-search admin-preset-search"><Search size={15} /><input
+          value={search}
+          onChange={event => onSearch(event.target.value)}
+          placeholder="Search players by name, country, or role"
+          aria-label="Search players for an admin preset"
+        /></label>
       </div>
       {loading && <div className="admin-table-loading">Updating results…</div>}
       {catalog.length === 0

@@ -331,6 +331,11 @@
   padding: 15px;
 }
 
+.admin-preset-search {
+  width: min(360px, 48%);
+  flex: 0 1 360px;
+}
+
 .admin-card-heading {
   display: flex;
   align-items: flex-start;
@@ -976,6 +981,8 @@
 }
 
 @media (max-width: 760px) {
+  .admin-preset-search { width: 100%; max-width: none; }
+
   .admin-player-usage-columns {
     grid-template-columns: 1fr;
     gap: 12px;
