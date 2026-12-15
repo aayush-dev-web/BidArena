@@ -50,6 +50,93 @@ export interface PopularAuctionPlayer {
   sold_count: number
 }
 
+export interface PlayerPreset {
+  id: string
+  name: string
+  created_by: string | null
+  is_official: boolean
+  creator_name: string
+  created_at: string
+  player_count: number
+}
+
+export interface AuctionLiveActivity {
+  state: AuctionLiveState | null
+  bids: AuctionBid[]
+  current?: AuctionPlayer | null
+}
+
+export async function getPlayerPresets(): Promise<PlayerPreset[]> {
+  const { data, error } = await client().rpc('get_player_presets')
+  if (error) throw error
+  if (!Array.isArray(data)) throw new Error('The database returned an invalid player preset list.')
+  return data as PlayerPreset[]
+}
+
+export async function savePlayerPreset(roomId: string, name: string): Promise<void> {
+  const { error } = await client().rpc('create_player_preset', {
+    p_room_id: roomId,
+    p_name: name,
+  })
+  if (error) throw error
+}
+
+export async function applyPlayerPreset(roomId: string, presetId: string): Promise<number> {
+  const { data, error } = await client().rpc('apply_player_preset', {
+    p_room_id: roomId,
+    p_preset_id: presetId,
+  })
+  if (error) throw error
+  if (typeof data !== 'number') throw new Error('The database returned an invalid preset result.')
+  return data
+}
+
+export async function getAuctionLiveActivity(roomId: string, knownCurrentPlayerId: string | null): Promise<AuctionLiveActivity> {
+  const db = client()
+  const [stateResult, bidsResult] = await Promise.all([
+    db.from('auction_state')
+      .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,updated_at')
+      .eq('room_id', roomId)
+      .maybeSingle(),
+    db.from('bids')
+      .select('id,auction_player_id,team_id,bidder_id,amount,accepted,created_at,team:teams!bids_team_id_fkey(team_name),player:players!bids_player_id_fkey(name),bidder:profiles!bids_bidder_id_fkey(full_name)')
+      .eq('room_id', roomId)
+      .order('created_at', { ascending: false })
+      .limit(40),
+  ])
+  for (const result of [stateResult, bidsResult]) {
+    if (result.error) throw result.error
+  }
+
+  const state = stateResult.data as AuctionLiveState | null
+  let current: AuctionPlayer | null | undefined
+  if (state?.current_player_id !== knownCurrentPlayerId) {
+    if (state?.current_player_id) {
+      const { data, error } = await db.from('auction_players')
+        .select('id,room_id,player_id,base_price,auction_order,status,sold_team_id,sold_price,round_number,reauction_discount_percent,reauction_excluded_team_id,reauction_original_base_price,unsold_reauctioned,player:players!auction_players_player_id_fkey(id,external_id,name,photo_search_name,photo_url,country,age,batting_hand,bowling_style,role,speciality,base_price,player_format_stats(*))')
+        .eq('id', state.current_player_id)
+        .eq('room_id', roomId)
+        .maybeSingle()
+      if (error) throw error
+      current = data ? normalizeLot(data) : null
+    } else {
+      current = null
+    }
+  }
+
+  const bids = (bidsResult.data ?? []).map(value => {
+    const row = value as Record<string, unknown>
+    return {
+      ...row,
+      team: firstRelation(row.team),
+      player: firstRelation(row.player),
+      bidder: firstRelation(row.bidder),
+    } as AuctionBid
+  })
+
+  return { state, bids, current }
+}
+
 export async function getAuctionSnapshot(roomId: string): Promise<AuctionSnapshot> {
   const db = client()
   const [stateResult, lotsResult, bidsResult, budgetsResult, purchasesResult, timeResult] = await Promise.all([
@@ -58,7 +145,7 @@ export async function getAuctionSnapshot(roomId: string): Promise<AuctionSnapsho
       .eq('room_id', roomId)
       .maybeSingle(),
     db.from('auction_players')
-      .select('*, player:players!auction_players_player_id_fkey(*, player_format_stats(*))')
+      .select('id,room_id,player_id,base_price,auction_order,status,sold_team_id,sold_price,round_number,reauction_discount_percent,reauction_excluded_team_id,reauction_original_base_price,unsold_reauctioned,player:players!auction_players_player_id_fkey(id,external_id,name,photo_search_name,photo_url,country,age,batting_hand,bowling_style,role,speciality,base_price)')
       .eq('room_id', roomId)
       .neq('status', 'removed')
       .order('auction_order', { ascending: true }),

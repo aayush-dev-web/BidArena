@@ -8,7 +8,7 @@ import CountryFlag from '../components/CountryFlag'
 import { useAuth } from '../context/AuthContext'
 import { formatAuctionCurrency, readableError } from '../lib/utils'
 import { supabase } from '../lib/supabase'
-import { getAuctionLiveState, getAuctionSnapshot, controlAuction, placeAuctionBid, reauctionUnsoldPlayer, settleExpiredAuction, startAuctionCountdown } from '../services/auction'
+import { getAuctionLiveActivity, getAuctionLiveState, getAuctionSnapshot, controlAuction, placeAuctionBid, reauctionUnsoldPlayer, settleExpiredAuction, startAuctionCountdown } from '../services/auction'
 import { getRoomDetails } from '../services/data'
 import { findCommonsPhoto } from '../services/commonsPhotos'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
@@ -73,11 +73,15 @@ export default function LiveAuction() {
   const [teamPanelOpen, setTeamPanelOpen] = useState(isDesktopByDefault)
   const refreshInProgress = useRef(false)
   const refreshPending = useRef(false)
-  const refreshRef = useRef<() => Promise<void>>(() => Promise.resolve())
+  const refreshRoomPending = useRef(false)
+  const refreshFullAuctionPending = useRef(false)
+  const refreshRef = useRef<(includeRoom?: boolean, fullAuction?: boolean) => Promise<void>>(() => Promise.resolve())
   const snapshotRef = useRef<AuctionSnapshot | null>(null)
   const liveStatePollInProgress = useRef(false)
   const settlingKey = useRef('')
   const realtimeRefreshTimeout = useRef<number | null>(null)
+  const realtimeRefreshIncludeRoom = useRef(false)
+  const realtimeRefreshFullAuction = useRef(false)
   const pendingBidRequest = useRef<{ playerId: string; teamId: string; customAmount: number | null; requestId: string } | null>(null)
   const bidInProgress = useRef(false)
   const audioContext = useRef<AudioContext | null>(null)
@@ -93,20 +97,52 @@ export default function LiveAuction() {
   const previousLotStatuses = useRef<Map<string, AuctionSnapshot['lots'][number]['status']> | null>(null)
   const pendingSoldSound = useRef<string | null>(null)
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (includeRoom = true, fullAuction = true) => {
     if (refreshInProgress.current) {
       refreshPending.current = true
+      refreshRoomPending.current ||= includeRoom
+      refreshFullAuctionPending.current ||= fullAuction
       return
     }
     refreshInProgress.current = true
     try {
-      const [roomData, auction] = await Promise.all([getRoomDetails(id), getAuctionSnapshot(id)])
-      setRoom(roomData.room)
-      setTeams(roomData.teams)
-      setParticipants(roomData.participants)
+      const previousSnapshot = snapshotRef.current
+      const auctionPromise = fullAuction || !previousSnapshot
+        ? getAuctionSnapshot(id)
+        : getAuctionLiveActivity(id, previousSnapshot.state?.current_player_id ?? null).then(activity => {
+          const previousState = previousSnapshot.state
+          const nextState = activity.state
+          if (!previousState || !nextState) return getAuctionSnapshot(id)
+          const currentChanged = previousState.current_player_id !== nextState.current_player_id
+          if (currentChanged && nextState.current_player_id && !activity.current) {
+            return getAuctionSnapshot(id)
+          }
+          const current = currentChanged ? activity.current ?? null : previousState.current
+          const highestTeam = nextState.highest_bid_team_id
+            ? previousSnapshot.budgets.find(budget => budget.team_id === nextState.highest_bid_team_id)?.team ?? null
+            : null
+          const lots = currentChanged && current
+            ? [...previousSnapshot.lots.filter(lot => lot.id !== current.id), current]
+            : previousSnapshot.lots
+          return {
+            ...previousSnapshot,
+            state: { ...previousState, ...nextState, current, highest_team: highestTeam },
+            lots,
+            bids: activity.bids,
+          }
+        })
+      const roomPromise = includeRoom ? getRoomDetails(id) : null
+      const [auction, roomData] = await Promise.all([auctionPromise, roomPromise])
+      if (roomData) {
+        setRoom(roomData.room)
+        setTeams(roomData.teams)
+        setParticipants(roomData.participants)
+      }
       snapshotRef.current = auction
       setSnapshot(auction)
-      setServerOffset(Date.parse(auction.serverNow) - Date.now())
+      if (fullAuction || !previousSnapshot) {
+        setServerOffset(Date.parse(auction.serverNow) - Date.now())
+      }
       setError('')
     } catch (reason) {
       connectedRef.current = false
@@ -117,17 +153,27 @@ export default function LiveAuction() {
       setLoading(false)
       if (refreshPending.current) {
         refreshPending.current = false
-        window.setTimeout(() => { void refreshRef.current() }, 100)
+        const includePendingRoom = refreshRoomPending.current
+        const includePendingFullAuction = refreshFullAuctionPending.current
+        refreshRoomPending.current = false
+        refreshFullAuctionPending.current = false
+        window.setTimeout(() => { void refreshRef.current(includePendingRoom, includePendingFullAuction) }, 100)
       }
     }
   }, [id])
 
   useEffect(() => { refreshRef.current = refresh }, [refresh])
-  const scheduleRealtimeRefresh = useCallback(() => {
+  const scheduleRealtimeRefresh = useCallback((includeRoom = false, fullAuction = false) => {
+    realtimeRefreshIncludeRoom.current ||= includeRoom
+    realtimeRefreshFullAuction.current ||= fullAuction
     if (realtimeRefreshTimeout.current !== null) window.clearTimeout(realtimeRefreshTimeout.current)
     realtimeRefreshTimeout.current = window.setTimeout(() => {
       realtimeRefreshTimeout.current = null
-      void refresh()
+      const shouldIncludeRoom = realtimeRefreshIncludeRoom.current
+      const shouldFetchFullAuction = realtimeRefreshFullAuction.current
+      realtimeRefreshIncludeRoom.current = false
+      realtimeRefreshFullAuction.current = false
+      void refresh(shouldIncludeRoom, shouldFetchFullAuction)
     }, 120)
   }, [refresh])
 
@@ -155,32 +201,45 @@ export default function LiveAuction() {
   }, [])
   useEffect(() => {
     if (!supabase || !id) return
-    const channel = supabase.channel(`live-auction-${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_state', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_players', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bids', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_team_budgets', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_purchases', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_participants', filter: `room_id=eq.${id}` }, scheduleRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_rooms', filter: `id=eq.${id}` }, scheduleRealtimeRefresh)
-      .subscribe(status => {
-        const isConnected = status === 'SUBSCRIBED'
-        connectedRef.current = isConnected
-        setConnected(isConnected)
-        if (isConnected) scheduleRealtimeRefresh()
+    const db = supabase
+    let active = true
+    const channel = db.channel(`bidarena-auction:${id}`, { config: { private: true } })
+      .on('broadcast', { event: 'auction_change' }, payload => {
+        const table = typeof payload === 'object' && payload !== null
+          && 'table' in payload && typeof payload.table === 'string'
+          ? payload.table
+          : ''
+        const roomChanged = ['teams', 'room_participants', 'auction_rooms'].includes(table)
+        const auctionPoolChanged = ['auction_players', 'auction_team_budgets', 'team_purchases'].includes(table)
+        scheduleRealtimeRefresh(roomChanged, roomChanged || auctionPoolChanged)
+      })
+    void db.realtime.setAuth()
+      .then(() => {
+        if (!active) return
+        channel.subscribe(status => {
+          const isConnected = status === 'SUBSCRIBED'
+          connectedRef.current = isConnected
+          setConnected(isConnected)
+          if (isConnected) scheduleRealtimeRefresh(true, true)
+        })
+      })
+      .catch(reason => {
+        if (!active) return
+        connectedRef.current = false
+        setConnected(false)
+        setError(`Live updates could not authenticate: ${readableError(reason)}`)
       })
     const interval = window.setInterval(() => {
-      if (liveStatePollInProgress.current || !navigator.onLine || document.visibilityState !== 'visible') return
+      if (liveStatePollInProgress.current || refreshInProgress.current || !navigator.onLine || document.visibilityState !== 'visible') return
       liveStatePollInProgress.current = true
       void getAuctionLiveState(id).then(state => {
         const latest = snapshotRef.current
         if (!latest) {
-          void refresh()
+          void refresh(false, true)
           return
         }
         if (!state || !latest.state) {
-          if (state !== latest.state) void refresh()
+          if (state !== latest.state) void refresh(false, true)
           else setError('')
           return
         }
@@ -192,7 +251,7 @@ export default function LiveAuction() {
           || state.highest_bid_team_id !== latest.state?.highest_bid_team_id
           || state.countdown_ends_at !== latest.state?.countdown_ends_at
         ) {
-          void refresh()
+          void refresh(false, false)
           return
         }
         setError('')
@@ -202,7 +261,7 @@ export default function LiveAuction() {
       }).finally(() => {
         liveStatePollInProgress.current = false
       })
-    }, 2000)
+    }, 5000)
     const onResume = () => {
       if (navigator.onLine && document.visibilityState === 'visible') void refresh()
     }
@@ -215,8 +274,9 @@ export default function LiveAuction() {
       window.removeEventListener('focus', onResume)
       window.removeEventListener('online', onResume)
       document.removeEventListener('visibilitychange', onResume)
+      active = false
       connectedRef.current = false
-      void supabase?.removeChannel(channel)
+      void db.removeChannel(channel)
     }
   }, [id, refresh, scheduleRealtimeRefresh])
   useEffect(() => {
@@ -250,8 +310,25 @@ export default function LiveAuction() {
   const myTeam = teams.find(team => team.owner_id === user?.id)
   const myParticipant = participants.find(participant => participant.user_id === user?.id)
   const isSpectator = Boolean(!myTeam || myParticipant?.is_spectator)
+  const purchasesByTeam = useMemo(() => {
+    const grouped = new Map<string, AuctionPurchase[]>()
+    for (const purchase of snapshot?.purchases ?? []) {
+      const teamPurchases = grouped.get(purchase.team_id) ?? []
+      teamPurchases.push(purchase)
+      grouped.set(purchase.team_id, teamPurchases)
+    }
+    return grouped
+  }, [snapshot?.purchases])
+  const purchaseByPlayer = useMemo(
+    () => new Map((snapshot?.purchases ?? []).map(purchase => [purchase.player_id, purchase])),
+    [snapshot?.purchases],
+  )
+  const budgetByTeam = useMemo(
+    () => new Map((snapshot?.budgets ?? []).map(budget => [budget.team_id, budget])),
+    [snapshot?.budgets],
+  )
   const myBudget = snapshot?.budgets.find(budget => budget.team_id === myTeam?.id)
-  const myPurchaseCount = snapshot?.purchases.filter(purchase => purchase.team_id === myTeam?.id).length ?? 0
+  const myPurchaseCount = purchasesByTeam.get(myTeam?.id ?? '')?.length ?? 0
   const myTeamCannotBidForCurrent = Boolean(
     current?.reauction_excluded_team_id
     && current.reauction_excluded_team_id === myTeam?.id,
@@ -597,7 +674,7 @@ export default function LiveAuction() {
   }, [])
 
   useEffect(() => {
-    if (!id || !state || state.status !== 'live' || countdown !== 0 || !current) return
+    if (!id || !isHost || !state || state.status !== 'live' || countdown !== 0 || !current) return
     const key = `${state.current_player_id}:${state.countdown_ends_at}`
     if (settlingKey.current === key) return
     settlingKey.current = key
@@ -605,7 +682,7 @@ export default function LiveAuction() {
       setError(readableError(reason))
       void refresh()
     })
-  }, [id, state, countdown, current, refresh])
+  }, [id, isHost, state, countdown, current, refresh])
 
   const act = async (action: 'pause' | 'resume' | 'next' | 'unsold_round' | 'mark_unsold' | 'end') => {
     if (action === 'end' && !window.confirm('End this auction now? The remaining players will stay unsold.')) return
@@ -828,8 +905,8 @@ export default function LiveAuction() {
                 ? <table className="auction-player-table">
                   <thead><tr><th>Player</th><th>Status</th><th>Team / price</th></tr></thead>
                   <tbody>{displayedLots.map(lot => {
-                    const purchase = snapshot.purchases.find(item => item.player_id === lot.player_id)
-                    const budget = snapshot.budgets.find(item => item.team_id === lot.sold_team_id)
+                    const purchase = purchaseByPlayer.get(lot.player_id)
+                    const budget = budgetByTeam.get(lot.sold_team_id ?? '')
                     const purchasedByMe = lot.sold_team_id === myTeam?.id
                     const playerStatus = lot.status === 'live' ? 'Live' : lot.status === 'queued' ? 'Upcoming' : lot.status === 'sold' ? 'Sold' : 'Unsold'
                     return <tr key={lot.id}>
@@ -882,7 +959,7 @@ export default function LiveAuction() {
         />}
         <details className="panel auction-side-panel auction-disclosure live-auction-teams" open={teamPanelOpen} onToggle={event => setTeamPanelOpen(event.currentTarget.open)}>
           <summary><UsersRound size={15} /> Teams & budgets ({snapshot?.budgets.length ?? teams.length})</summary>
-          <ul className="auction-team-list">{snapshot?.budgets.map(budget => <TeamBudget key={budget.team_id} budget={budget} purchases={snapshot.purchases} maxSquadSize={room.max_squad_size} isOwn={budget.team_id === myTeam?.id} />)}</ul>
+          <ul className="auction-team-list">{snapshot?.budgets.map(budget => <TeamBudget key={budget.team_id} budget={budget} purchases={purchasesByTeam.get(budget.team_id) ?? []} maxSquadSize={room.max_squad_size} isOwn={budget.team_id === myTeam?.id} />)}</ul>
         </details>
       </div>
     </div>
@@ -890,16 +967,15 @@ export default function LiveAuction() {
 }
 
 function TeamBudget({ budget, purchases, maxSquadSize, isOwn }: { budget: AuctionBudget; purchases: AuctionPurchase[]; maxSquadSize: number; isOwn: boolean }) {
-  const teamPurchases = purchases.filter(item => item.team_id === budget.team_id)
   const remaining = budget.initial_purse - budget.spent + budget.trade_cash_balance
   return (
     <li className={isOwn ? 'is-own-team' : undefined}>
       <div className="auction-team-row">
         <span className="auction-team-logo">{budget.team.logo_url ? <img src={budget.team.logo_url} alt="" loading="lazy" /> : <Shield size={16} />}</span>
-        <span><strong>{budget.team.team_name}</strong><small>{budget.team.owner?.full_name || 'Team owner'} · {teamPurchases.length}/{maxSquadSize} players</small></span>
+        <span><strong>{budget.team.team_name}</strong><small>{budget.team.owner?.full_name || 'Team owner'} · {purchases.length}/{maxSquadSize} players</small></span>
         <span className="auction-team-balance"><strong>{formatAuctionCurrency(remaining)}</strong><small>{formatAuctionCurrency(budget.spent)} spent</small></span>
       </div>
-      {teamPurchases.length > 0 && <ul className="auction-purchase-list">{teamPurchases.map(item => <li className="auction-purchase-row" key={item.id}>
+      {purchases.length > 0 && <ul className="auction-purchase-list">{purchases.map(item => <li className="auction-purchase-row" key={item.id}>
         <span>{item.player?.name || 'Player'}<small>{formatAuctionCurrency(item.purchase_price)}</small></span>
       </li>)}</ul>}
     </li>

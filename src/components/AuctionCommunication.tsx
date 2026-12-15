@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ChevronDown,
@@ -82,7 +82,7 @@ function participantVoiceState(participant: Participant, room: LiveKitRoom) {
   return { speaking, muted }
 }
 
-export default function AuctionCommunication({
+function AuctionCommunication({
   roomId,
   userId,
   profile,
@@ -164,6 +164,7 @@ export default function AuctionCommunication({
         channelType: type,
         channelId: id,
       }
+
     }))
   }, [authorizedTeamMembers, participants, teams])
 
@@ -839,3 +840,5 @@ export default function AuctionCommunication({
     </button>}
   </>
 }
+
+export default memo(AuctionCommunication)

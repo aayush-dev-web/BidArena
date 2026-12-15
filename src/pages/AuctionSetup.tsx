@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Download, Plus, Search, Shield, Trash2 } from 'lucide-react'
+import { ArrowLeft, BookmarkPlus, Download, Plus, Search, Shield, Trash2 } from 'lucide-react'
 import { Alert, Button, Select } from '../components/UI'
 import { PageLoading } from '../components/Layout'
 import { useAuth } from '../context/AuthContext'
 import { formatAuctionCurrency, readableError } from '../lib/utils'
-import { addPlayerToAuction, getAuctionSnapshot, getPopularAuctionPlayers, importPlayerCatalog, removePlayerFromAuction, searchAuctionCatalog, type PopularAuctionPlayer } from '../services/auction'
+import { addPlayerToAuction, applyPlayerPreset, getAuctionSnapshot, getPlayerPresets, getPopularAuctionPlayers, importPlayerCatalog, removePlayerFromAuction, savePlayerPreset, searchAuctionCatalog, type PlayerPreset, type PopularAuctionPlayer } from '../services/auction'
 import { loadBundledPlayerCatalog, loadBundledPlayerCountries } from '../services/playerCatalog'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import { getRoomDetails } from '../services/data'
@@ -23,6 +23,11 @@ export default function AuctionSetup() {
   const [pool, setPool] = useState<AuctionPlayer[]>([])
   const [catalog, setCatalog] = useState<PlayerCatalogEntry[]>([])
   const [recommendedPlayers, setRecommendedPlayers] = useState<PopularAuctionPlayer[]>([])
+  const [playerPresets, setPlayerPresets] = useState<PlayerPreset[]>([])
+  const [selectedPresetId, setSelectedPresetId] = useState('')
+  const [presetName, setPresetName] = useState('')
+  const [presetError, setPresetError] = useState('')
+  const [presetNotice, setPresetNotice] = useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -60,7 +65,25 @@ export default function AuctionSetup() {
     }
   }, [id, user])
 
+  const isHost = room?.host_id === user?.id
+
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (!isHost) return
+    let active = true
+    void getPlayerPresets()
+      .then(items => {
+        if (active) {
+          setPlayerPresets(items)
+          setSelectedPresetId(current => current || items[0]?.id || '')
+          setPresetError('')
+        }
+      })
+      .catch(reason => {
+        if (active) setPresetError(readableError(reason))
+      })
+    return () => { active = false }
+  }, [isHost])
   useEffect(() => {
     let active = true
     void loadBundledPlayerCountries()
@@ -76,7 +99,6 @@ export default function AuctionSetup() {
     return () => window.clearTimeout(timer)
   }, [id, room, search, country, speciality, grade])
 
-  const isHost = room?.host_id === user?.id
   const queued = pool.filter(player => player.status === 'queued')
   const countryOptions = [...new Set([
     ...countries,
@@ -91,6 +113,7 @@ export default function AuctionSetup() {
       const rows = await loadBundledPlayerCatalog()
       setImportProgress({ done: 0, total: rows.length })
       await importPlayerCatalog(id, rows, (done, total) => setImportProgress({ done, total }))
+      setPlayerPresets(await getPlayerPresets())
       await searchAuctionCatalog(id, search, country, speciality, grade).then(setCatalog)
     } catch (reason) {
       setError(readableError(reason))
@@ -127,6 +150,44 @@ export default function AuctionSetup() {
     }
   }
 
+  const saveCurrentPreset = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setBusy(true)
+    setPresetError('')
+    setPresetNotice('')
+    try {
+      await savePlayerPreset(id, presetName.trim())
+      setPresetName('')
+      const savedPresets = await getPlayerPresets()
+      setPlayerPresets(savedPresets)
+      setSelectedPresetId(savedPresets[0]?.id ?? '')
+      setPresetNotice('Player pool saved and shared with all users.')
+    } catch (reason) {
+      setPresetError(readableError(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const applySelectedPreset = async () => {
+    if (!selectedPresetId) return
+    setBusy(true)
+    setPresetError('')
+    setPresetNotice('')
+    try {
+      const appliedCount = await applyPlayerPreset(id, selectedPresetId)
+      await load()
+      await searchAuctionCatalog(id, search, country, speciality, grade).then(setCatalog)
+      setPresetNotice(appliedCount > 0
+        ? `Preset applied. ${appliedCount} player${appliedCount === 1 ? '' : 's'} added or restored; players already in this pool were left unchanged.`
+        : 'All players in this preset are already in your pool.')
+    } catch (reason) {
+      setPresetError(readableError(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const removePlayer = async (player: AuctionPlayer) => {
     setBusy(true)
     setError('')
@@ -154,6 +215,33 @@ export default function AuctionSetup() {
         <p>Only players in this list can be auctioned. Imported Cricsheet totals are kept separate from ODI and Test statistics.</p>
       </header>
       {error && <Alert>{error}</Alert>}
+      <section className="panel auction-presets-panel">
+        <div className="panel-heading"><div><span className="eyebrow">SHARED PLAYER POOLS</span><h2>Player presets</h2><p>Use a community preset or save this pool for other auction hosts.</p></div></div>
+        <div className="auction-presets-controls">
+          <label>
+            Choose a preset
+            <select value={selectedPresetId} onChange={event => setSelectedPresetId(event.target.value)} disabled={playerPresets.length === 0}>
+              <option value="">No presets available</option>
+              {playerPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name} · {preset.player_count} players · by {preset.creator_name}</option>)}
+            </select>
+          </label>
+          <Button type="button" variant="secondary" disabled={busy || !selectedPresetId} loading={busy} onClick={() => void applySelectedPreset()}>
+            <BookmarkPlus size={15} />Use preset
+          </Button>
+          <form onSubmit={event => void saveCurrentPreset(event)}>
+            <label>
+              Save current pool
+              <input value={presetName} onChange={event => setPresetName(event.target.value)} maxLength={60} placeholder="Name this player preset" required />
+            </label>
+            <Button type="submit" variant="secondary" disabled={busy || queued.length === 0} loading={busy}>
+              <BookmarkPlus size={15} />Save preset
+            </Button>
+          </form>
+        </div>
+        {playerPresets.length === 0 && !presetError && <p className="auction-preset-notice">No shared presets yet. Import the bundled catalog or select players below, then save a pool to share it.</p>}
+        {presetError && <Alert>{presetError}</Alert>}
+        {presetNotice && <p className="auction-preset-notice" role="status">{presetNotice}</p>}
+      </section>
       <section className="auction-setup-summary panel">
         <div><span className="eyebrow">FINAL PLAYER POOL</span><strong>{queued.length} players selected</strong><small>Room purse {formatAuctionCurrency(room.team_purse)} · {room.match_format} statistics</small></div>
         <Button variant="secondary" onClick={() => void importBundled()} loading={busy}><Download size={15} />{importProgress ? `Importing ${importProgress.done}/${importProgress.total}` : 'Import/refresh bundled catalog'}</Button>
