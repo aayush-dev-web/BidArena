@@ -91,11 +91,53 @@ export default function LiveAuction() {
   const lastTickCountdown = useRef<number | null>(null)
   const lastIntroducedPlayerId = useRef<string | null>(null)
   const soldAudio = useRef<HTMLAudioElement | null>(null)
+  const soldAudioTimeout = useRef<number | null>(null)
   const aPlusAudio = useRef<HTMLAudioElement | null>(null)
   const aPlusAudioTimeout = useRef<number | null>(null)
   const previousLotStatuses = useRef<Map<string, AuctionSnapshot['lots'][number]['status']> | null>(null)
   const playedSoldSounds = useRef(new Set<string>())
+  const startingSoldSounds = useRef(new Set<string>())
   const [pendingSoldSound, setPendingSoldSound] = useState<string | null>(null)
+
+  const playSoldSound = useCallback((outcomeKey: string) => {
+    if (playedSoldSounds.current.has(outcomeKey)) {
+      setPendingSoldSound(current => current === outcomeKey ? null : current)
+      return
+    }
+    if (!audioEnabledRef.current) {
+      setPendingSoldSound(outcomeKey)
+      return
+    }
+    const audio = soldAudio.current
+    if (!audio || startingSoldSounds.current.has(outcomeKey)) return
+
+    startingSoldSounds.current.add(outcomeKey)
+    if (soldAudioTimeout.current !== null) window.clearTimeout(soldAudioTimeout.current)
+    audio.pause()
+    audio.currentTime = 0
+    audio.muted = false
+    audio.volume = 1
+    const context = audioContext.current
+    void (async () => {
+      try {
+        if (context && context.state !== 'running') await context.resume()
+        await audio.play()
+        playedSoldSounds.current.add(outcomeKey)
+        startingSoldSounds.current.delete(outcomeKey)
+        setPendingSoldSound(current => current === outcomeKey ? null : current)
+        soldAudioTimeout.current = window.setTimeout(() => {
+          audio.pause()
+          audio.currentTime = 0
+          soldAudioTimeout.current = null
+        }, 1500)
+      } catch (reason) {
+        startingSoldSounds.current.delete(outcomeKey)
+        audioEnabledRef.current = false
+        setAudioEnabled(false)
+        setError(`Could not play the sold sound: ${readableError(reason)}`)
+      }
+    })()
+  }, [])
 
   const refresh = useCallback(async (includeRoom = true, fullAuction = true) => {
     if (refreshInProgress.current) {
@@ -206,20 +248,26 @@ export default function LiveAuction() {
     let active = true
     const channel = db.channel(`bidarena-auction:${id}`, { config: { private: true } })
       .on('broadcast', { event: 'auction_change' }, payload => {
-        const table = typeof payload === 'object' && payload !== null
-          && 'table' in payload && typeof payload.table === 'string'
-          ? payload.table
+        const event = typeof payload === 'object' && payload !== null
+          && 'payload' in payload && typeof payload.payload === 'object' && payload.payload !== null
+          ? payload.payload as Record<string, unknown>
+          : payload as Record<string, unknown>
+        const table = typeof event === 'object' && event !== null
+          && 'table' in event && typeof event.table === 'string'
+          ? event.table
           : ''
-        if (table === 'auction_players' && typeof payload === 'object' && payload !== null) {
-          const current = 'new' in payload && typeof payload.new === 'object' && payload.new !== null
-            ? payload.new as Record<string, unknown>
+        if (table === 'auction_players' && typeof event === 'object' && event !== null) {
+          const currentValue = 'record' in event ? event.record : event.new
+          const previousValue = 'old_record' in event ? event.old_record : event.old
+          const current = typeof currentValue === 'object' && currentValue !== null
+            ? currentValue as Record<string, unknown>
             : null
-          const previous = 'old' in payload && typeof payload.old === 'object' && payload.old !== null
-            ? payload.old as Record<string, unknown>
+          const previous = typeof previousValue === 'object' && previousValue !== null
+            ? previousValue as Record<string, unknown>
             : null
           if (current?.status === 'sold' && previous?.status !== 'sold' && typeof current.id === 'string'
             && !playedSoldSounds.current.has(current.id)) {
-            setPendingSoldSound(current.id)
+            playSoldSound(current.id)
           }
         }
         const roomChanged = ['teams', 'room_participants', 'auction_rooms'].includes(table)
@@ -291,7 +339,7 @@ export default function LiveAuction() {
       connectedRef.current = false
       void db.removeChannel(channel)
     }
-  }, [id, refresh, scheduleRealtimeRefresh])
+  }, [id, playSoldSound, refresh, scheduleRealtimeRefresh])
   useEffect(() => {
     const interval = window.setInterval(() => setClock(Date.now()), 1000)
     return () => window.clearInterval(interval)
@@ -309,6 +357,7 @@ export default function LiveAuction() {
     soldAudio.current = audio
     aPlusAudio.current = featuredAudio
     return () => {
+      if (soldAudioTimeout.current !== null) window.clearTimeout(soldAudioTimeout.current)
       if (aPlusAudioTimeout.current !== null) window.clearTimeout(aPlusAudioTimeout.current)
       audio.pause()
       audio.currentTime = 0
@@ -482,28 +531,9 @@ export default function LiveAuction() {
   }, [snapshot?.lots])
 
   useEffect(() => {
-    const outcomeKey = pendingSoldSound
-    if (!audioEnabled || !outcomeKey) return
-    const audio = soldAudio.current
-    if (!audio) return
-    audio.pause()
-    audio.currentTime = 0
-    audio.muted = false
-    audio.volume = 1
-    const context = audioContext.current
-    void (async () => {
-      try {
-        if (context && context.state !== 'running') await context.resume()
-        await audio.play()
-        playedSoldSounds.current.add(outcomeKey)
-        setPendingSoldSound(current => current === outcomeKey ? null : current)
-      } catch (reason) {
-        audioEnabledRef.current = false
-        setAudioEnabled(false)
-        setError(`Could not play the sold sound: ${readableError(reason)}`)
-      }
-    })()
-  }, [audioEnabled, pendingSoldSound, snapshot?.lots])
+    if (!audioEnabled || !pendingSoldSound) return
+    playSoldSound(pendingSoldSound)
+  }, [audioEnabled, pendingSoldSound, playSoldSound])
 
   const statusText = !state
     ? 'Waiting for the host to set up the player pool'
