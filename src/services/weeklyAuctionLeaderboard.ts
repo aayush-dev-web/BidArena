@@ -24,22 +24,32 @@ export type WeeklyAuctionAward = {
   team_logo_url: string | null
 }
 
+export type WeeklyAuctionWinnerHistory = WeeklyAuctionAward & {
+  room_id: string | null
+}
+
 export type WeeklyAuctionLeaderboard = {
   week_start: string
   leaderboard: WeeklyAuctionStanding[]
   weekly_winner: WeeklyAuctionAward | null
   previous_winner: WeeklyAuctionAward | null
+  winner_history: WeeklyAuctionWinnerHistory[]
 }
 
 export async function getWeeklyAuctionLeaderboard(): Promise<WeeklyAuctionLeaderboard> {
   if (!supabase) throw new Error('Supabase is not configured.')
-  const { data, error } = await supabase.rpc('get_weekly_auction_leaderboard')
+  const [leaderboardResult, historyResult] = await Promise.all([
+    supabase.rpc('get_weekly_auction_leaderboard'),
+    supabase.rpc('get_weekly_auction_winner_history'),
+  ])
+  const { data, error } = leaderboardResult
   if (error) throw error
+  if (historyResult.error) throw historyResult.error
   if (typeof data !== 'object' || data === null || !('week_start' in data) || !('leaderboard' in data)) {
     throw new Error('The server returned an invalid weekly leaderboard.')
   }
   const result = data as WeeklyAuctionLeaderboard
-  if (typeof result.week_start !== 'string' || !Array.isArray(result.leaderboard)) {
+  if (typeof result.week_start !== 'string' || !Array.isArray(result.leaderboard) || !Array.isArray(historyResult.data)) {
     throw new Error('The server returned an invalid weekly leaderboard.')
   }
   return {
@@ -51,5 +61,9 @@ export async function getWeeklyAuctionLeaderboard(): Promise<WeeklyAuctionLeader
     previous_winner: result.previous_winner
       ? { ...result.previous_winner, points: Number(result.previous_winner.points) }
       : null,
+    winner_history: historyResult.data.map(row => ({
+      ...row,
+      points: Number(row.points),
+    })) as WeeklyAuctionWinnerHistory[],
   }
 }

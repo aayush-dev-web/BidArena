@@ -102,27 +102,39 @@ export default function Dashboard() {
 
       <section className="home-weekly-leaderboard">
         <div className="home-section-heading">
-          <div><span className="eyebrow">WEEKLY CHALLENGE</span><h2><Medal size={17} /> Auction player of the week</h2></div>
+          <div><span className="eyebrow">WEEKLY CHALLENGE</span><h2><Medal size={17} /> Best Auction Players of the Week</h2></div>
           <Link className="home-view-all" to="/leaderboard">Full leaderboard <ArrowRight size={14} /></Link>
         </div>
         {leaderboardError && <Alert>{leaderboardError}</Alert>}
-        {weeklyLeaderboard?.weekly_winner
-          ? <div className="home-weekly-winner">
-            <Trophy size={18} />
-            <Avatar name={weeklyLeaderboard.weekly_winner.full_name} url={weeklyLeaderboard.weekly_winner.avatar_url} />
-            <span className="home-weekly-winner-owner">
-              <strong>{weeklyLeaderboard.weekly_winner.full_name}</strong>
-              <small>{weeklyLeaderboard.weekly_winner.reason === 'threshold' ? 'Reached 10,000 points first' : 'Top scorer at week end'}</small>
-            </span>
-            <span className="home-weekly-winner-team">
-              {weeklyLeaderboard.weekly_winner.team_logo_url
-                ? <img src={weeklyLeaderboard.weekly_winner.team_logo_url} alt="" />
-                : <Shield size={14} />}
-              {weeklyLeaderboard.weekly_winner.team_name || 'Team'}
-            </span>
-            <b>{Number(weeklyLeaderboard.weekly_winner.points).toLocaleString()} pts</b>
-          </div>
-          : <p className="home-weekly-note">Team owners earn points equal to their submitted XI rating after each completed auction. The top scorer at week end wins if nobody reaches 10,000 first.</p>}
+        {weeklyLeaderboard?.winner_history.length
+          ? <ol className="home-weekly-award-list">
+              {weeklyLeaderboard.winner_history.map(winner => (
+                <li className="home-weekly-award" key={winner.week_start}>
+                  <Avatar name={winner.full_name} url={winner.avatar_url} />
+                  <span className="home-weekly-award-owner">
+                    <strong>
+                      {winner.full_name}
+                      <img
+                        className="weekly-leaderboard-badge"
+                        src="/images/badges/best-auction-player.png"
+                        alt="Best auction player of the week"
+                        title="Best auction player of the week"
+                      />
+                    </strong>
+                    <small>Week of {new Date(`${winner.week_start}T12:00:00`).toLocaleDateString()}</small>
+                  </span>
+                  <span className="home-weekly-award-team">
+                    {winner.team_logo_url
+                      ? <img src={winner.team_logo_url} alt="" loading="lazy" />
+                      : <Shield size={14} />}
+                    {winner.team_name || 'Team'}
+                  </span>
+                  <b>{Number(winner.points).toLocaleString()} pts</b>
+                </li>
+              ))}
+            </ol>
+          : !leaderboardError && <p className="home-weekly-note">No weekly winners yet. Winners will be saved here after each completed week.</p>}
+        <div className="home-current-leaderboard-heading">Current leading leaderboard</div>
         {weeklyLeaderboard?.leaderboard.length
           ? <WeeklyLeaderboardList
               standings={weeklyLeaderboard.leaderboard}
@@ -132,17 +144,6 @@ export default function Dashboard() {
               limit={5}
             />
           : !leaderboardError && <p className="home-weekly-note">No points have been awarded this week yet. Submit a Playing XI after a completed auction to earn points.</p>}
-        {weeklyLeaderboard?.previous_winner && <div className="home-previous-winner">
-          <Avatar name={weeklyLeaderboard.previous_winner.full_name} url={weeklyLeaderboard.previous_winner.avatar_url} />
-          <span className="home-previous-winner-owner"><small>LAST WEEK</small><strong>{weeklyLeaderboard.previous_winner.full_name}</strong></span>
-          <span className="home-previous-team">
-            {weeklyLeaderboard.previous_winner.team_logo_url
-              ? <img src={weeklyLeaderboard.previous_winner.team_logo_url} alt="" />
-              : <Shield size={14} />}
-            {weeklyLeaderboard.previous_winner.team_name || 'Team'}
-          </span>
-          <b>{Number(weeklyLeaderboard.previous_winner.points).toLocaleString()} pts</b>
-        </div>}
       </section>
 
       <section className="home-action-section">
