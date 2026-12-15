@@ -581,7 +581,8 @@
 
 .admin-user-create-form,
 .admin-player-form,
-.admin-entity-form {
+.admin-entity-form,
+.admin-preset-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -592,7 +593,8 @@
 
 .admin-user-create-form label,
 .admin-player-form label,
-.admin-entity-form label {
+.admin-entity-form label,
+.admin-preset-form label {
   display: grid;
   align-content: start;
   gap: 6px;
@@ -606,6 +608,7 @@
 .admin-player-form select,
 .admin-entity-form input,
 .admin-entity-form select,
+.admin-preset-form input,
 .admin-duration-select select {
   width: 100%;
   min-width: 0;
@@ -625,12 +628,14 @@
 .admin-player-form select:focus,
 .admin-entity-form input:focus,
 .admin-entity-form select:focus,
+.admin-preset-form input:focus,
 .admin-duration-select select:focus {
   border-color: #b5fb4880;
 }
 
 .admin-user-create-form small,
-.admin-player-form small {
+.admin-player-form small,
+.admin-preset-form small {
   color: #8e9cab;
   font-size: 9px;
   font-weight: 400;
@@ -639,9 +644,52 @@
 
 .admin-user-create-form > .button,
 .admin-player-form > .button,
-.admin-entity-form > .button {
+.admin-entity-form > .button,
+.admin-preset-form > .button {
   align-self: end;
   justify-self: start;
+}
+
+.admin-preset-selection-summary {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  color: #dce3eb;
+  font-size: 10px;
+}
+
+.admin-preset-selection-summary span {
+  color: #8e9cab;
+  font-size: 9px;
+}
+
+.admin-preset-list {
+  display: grid;
+}
+
+.admin-preset-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ffffff12;
+}
+
+.admin-preset-list article > span {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.admin-preset-list strong {
+  color: #e8edf2;
+  font-size: 10px;
+}
+
+.admin-preset-list small {
+  color: #8e9cab;
+  font-size: 9px;
 }
 
 .admin-entity-form .admin-form-help,

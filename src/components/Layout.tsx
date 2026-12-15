@@ -40,9 +40,9 @@ export function AppLayout() {
   const [announcementError, setAnnouncementError] = useState('')
   const [announcementsLoading, setAnnouncementsLoading] = useState(false)
   const [error, setError] = useState('')
-  const [roomPresenceError, setRoomPresenceError] = useState('')
+  const [roomPresenceError, setRoomPresenceError] = useState<{ roomId: string; message: string } | null>(null)
   const name = profile?.full_name || user?.email?.split('@')[0] || 'Player'
-  const roomId = location.pathname.match(/^\/rooms\/([^/]+)/)?.[1] ?? ''
+  const roomId = location.pathname.match(/^\/rooms\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i)?.[1] ?? ''
 
   const logout = async () => {
     try {
@@ -88,9 +88,12 @@ export function AppLayout() {
       requestInProgress = true
       try {
         await maintainAuctionHost(roomId)
-        if (active) setRoomPresenceError('')
+        if (active) setRoomPresenceError(null)
       } catch (reason) {
-        if (active) setRoomPresenceError(`Automatic host transfer is unavailable: ${reason instanceof Error ? reason.message : 'Room presence could not be updated.'}`)
+        if (active) setRoomPresenceError({
+          roomId,
+          message: `Automatic host transfer is unavailable: ${reason instanceof Error ? reason.message : 'Room presence could not be updated.'}`,
+        })
       } finally {
         requestInProgress = false
       }
@@ -228,7 +231,9 @@ export function AppLayout() {
 
       <main className="main-content">
         {error && <div className="global-error"><ShieldAlert size={16} />{error}</div>}
-        {roomPresenceError && roomId && <div className="global-error"><ShieldAlert size={16} />{roomPresenceError}</div>}
+        {roomId && roomPresenceError?.roomId === roomId && (
+          <div className="global-error"><ShieldAlert size={16} />{roomPresenceError.message}</div>
+        )}
         <Outlet />
       </main>
 

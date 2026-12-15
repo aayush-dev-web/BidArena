@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 
 export const ADMIN_EMAIL = 'aayushfourth@gmail.com'
 
-export type AdminSection = 'overview' | 'users' | 'players' | 'auctions' | 'teams' | 'feedback' | 'notifications' | 'health' | 'settings' | 'audit'
+export type AdminSection = 'overview' | 'users' | 'players' | 'presets' | 'auctions' | 'teams' | 'feedback' | 'notifications' | 'health' | 'settings' | 'audit'
 
 export type AdminRecord = Record<string, unknown>
 
@@ -58,11 +58,38 @@ export async function getAdminDashboardData(
     if (error) throw error
     return data
   }
+  if (section === 'presets') {
+    const [playersResult, presetsResult] = await Promise.all([
+      client().rpc('admin_player_preset_catalog', {
+        p_search: search,
+        p_limit: pagination.limit ?? 50,
+        p_offset: pagination.offset ?? 0,
+      }),
+      client().rpc('get_player_presets'),
+    ])
+    if (playersResult.error) throw playersResult.error
+    if (presetsResult.error) throw presetsResult.error
+    if (typeof playersResult.data !== 'object' || playersResult.data === null || Array.isArray(playersResult.data)) {
+      throw new Error('The admin preset player catalog returned invalid data.')
+    }
+    return {
+      ...playersResult.data,
+      presets: Array.isArray(presetsResult.data) ? presetsResult.data : [],
+    }
+  }
   const { data, error } = section === 'users'
     ? await client().rpc('admin_users_data', { p_search: search })
     : await client().rpc('admin_dashboard_data', { p_section: section, p_search: search })
   if (error) throw error
   return data
+}
+
+export async function createAdminPlayerPreset(name: string, playerIds: string[]): Promise<void> {
+  const { error } = await client().rpc('admin_create_player_preset', {
+    p_name: name,
+    p_player_ids: playerIds,
+  })
+  if (error) throw error
 }
 
 export async function manageAdminUser(input:

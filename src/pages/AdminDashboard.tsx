@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { readableError } from '../lib/utils'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import {
-  assignAdminAuctionHost, createAdminAuction, createAdminTeam, deleteAdminAnnouncement, deleteAdminAuction,
+  assignAdminAuctionHost, createAdminAuction, createAdminPlayerPreset, createAdminTeam, deleteAdminAnnouncement, deleteAdminAuction,
   archiveAdminPlayer, deleteAdminPlayer, deleteAdminTeam, getAdminDashboardData, getAdminEntityOptions, manageAdminUser,
   publishAdminAnnouncement, replyToFeedback, saveAdminPlayer, type AdminPlayerInput,
   restoreAdminPlayer, type AdminEntityOptions, type AdminRecord, type AdminSection,
@@ -23,6 +23,7 @@ const sections: Array<{ id: AdminSection; label: string; icon: typeof LayoutDash
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'users', label: 'User management', icon: Users },
   { id: 'players', label: 'Player management', icon: Shield },
+  { id: 'presets', label: 'Player presets', icon: UsersRound },
   { id: 'auctions', label: 'Auction management', icon: Gavel },
   { id: 'teams', label: 'Team management', icon: UsersRound },
   { id: 'notifications', label: 'Notifications', icon: Bell },
@@ -54,6 +55,7 @@ const sectionTitles: Record<AdminSection, string> = {
   overview: 'Dashboard overview',
   users: 'User management',
   players: 'Player management',
+  presets: 'Player presets',
   auctions: 'Auction management',
   teams: 'Team management',
   notifications: 'Notifications',
@@ -193,10 +195,10 @@ export default function AdminDashboard() {
 
   const overview = data as OverviewData | null
   const list = useMemo(
-    () => section === 'players' ? records(objectValue(data)?.items) : records(data),
+    () => section === 'players' || section === 'presets' ? records(objectValue(data)?.items) : records(data),
     [data, section],
   )
-  const playerTotal = section === 'players' ? Number(objectValue(data)?.total ?? 0) : 0
+  const playerTotal = section === 'players' || section === 'presets' ? Number(objectValue(data)?.total ?? 0) : 0
   if (sectionParam && sectionParam !== 'dashboard' && !isAdminSection(sectionParam)) return <Navigate to="/admin/dashboard" replace />
 
   return (
@@ -242,6 +244,20 @@ export default function AdminDashboard() {
                   ? { action, user_id: userId, duration_hours: durationHours }
                   : { action, user_id: userId }),
                 action === 'suspend' ? 'User suspended.' : action === 'ban' ? 'User permanently banned.' : action === 'delete' ? 'User deleted.' : 'User access restored.',
+              )}
+            />}
+            {section === 'presets' && <PlayerPresetManagement
+              data={data}
+              rows={list}
+              total={playerTotal}
+              page={playerPage}
+              pageSize={adminPlayerPageSize}
+              onPageChange={setPlayerPage}
+              loading={loading}
+              busy={busy}
+              onCreate={(name, playerIds) => runAdminMutation(
+                () => createAdminPlayerPreset(name, playerIds),
+                'Shared player preset created. All users can now apply it to their auctions.',
               )}
             />}
             {section === 'players' && <PlayerManagement
@@ -391,7 +407,7 @@ function Overview({ data, search }: { data: OverviewData; search: string }) {
         </section>
         <section className="admin-card admin-quick-actions">
           <div className="admin-card-heading"><div><span className="eyebrow">QUICK ACTIONS</span><h2>Admin workspace</h2></div><Gavel size={19} /></div>
-          <div className="admin-quick-grid">{sections.filter(item => ['feedback', 'players', 'users', 'auctions', 'teams', 'notifications'].includes(item.id)).map(item => {
+          <div className="admin-quick-grid">          {sections.filter(item => ['feedback', 'players', 'presets', 'users', 'auctions', 'teams', 'notifications'].includes(item.id)).map(item => {
             const Icon = item.icon
             return <Link to={`/admin/${item.id}`} key={item.id}><Icon size={21} /><strong>{item.label}</strong></Link>
           })}</div>
@@ -488,6 +504,132 @@ function UserManagement({
           </tr>
         })}
       </tbody></table></div>}
+    </section>
+  </div>
+}
+
+type PresetCatalogPlayer = {
+  id: string
+  name: string
+  country: string | null
+  role: string
+  base_price: number
+}
+
+type PresetSummary = {
+  id: string
+  name: string
+  creator_name: string
+  player_count: number
+  created_at: string
+  is_official: boolean
+}
+
+function PlayerPresetManagement({
+  data, rows, total, page, pageSize, onPageChange, loading, busy, onCreate,
+}: {
+  data: unknown
+  rows: AdminRecord[]
+  total: number
+  page: number
+  pageSize: number
+  onPageChange: (page: number) => void
+  loading: boolean
+  busy: boolean
+  onCreate: (name: string, playerIds: string[]) => Promise<boolean>
+}) {
+  const [name, setName] = useState('')
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const catalog = rows.map(row => ({
+    id: String(row.id),
+    name: String(row.name ?? ''),
+    country: typeof row.country === 'string' ? row.country : null,
+    role: String(row.role ?? ''),
+    base_price: Number(row.base_price ?? 0),
+  } satisfies PresetCatalogPlayer))
+  const presets = records(objectValue(data)?.presets).map(row => ({
+    id: String(row.id ?? ''),
+    name: String(row.name ?? ''),
+    creator_name: String(row.creator_name ?? 'BidArena'),
+    player_count: Number(row.player_count ?? 0),
+    created_at: String(row.created_at ?? ''),
+    is_official: row.is_official === true,
+  } satisfies PresetSummary))
+  const pageIds = catalog.map(player => player.id)
+  const allPageSelected = pageIds.length > 0 && pageIds.every(id => selectedIds.has(id))
+  const pageCount = Math.max(1, Math.ceil(total / pageSize))
+
+  const togglePlayer = (id: string) => {
+    setSelectedIds(current => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else if (next.size < 500) next.add(id)
+      return next
+    })
+  }
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (selectedIds.size === 0 || selectedIds.size > 500) return
+    if (await onCreate(name.trim(), [...selectedIds])) {
+      setName('')
+      setSelectedIds(new Set())
+    }
+  }
+
+  return <div className="admin-management-stack">
+    <section className="admin-card">
+      <div className="admin-card-heading">
+        <div><span className="eyebrow">SHARED PLAYER POOLS</span><h2>Create a player preset</h2><p>Select players from the active catalog. This preset will be available to every user when setting up an auction.</p></div>
+      </div>
+      <form className="admin-preset-form" onSubmit={event => void submit(event)}>
+        <label>Preset name<input value={name} onChange={event => setName(event.target.value)} minLength={1} maxLength={60} required placeholder="e.g. Weekend T20 Draft" /></label>
+        <div className="admin-preset-selection-summary"><strong>{selectedIds.size} / 500 players selected</strong><span>Player base prices will use the catalog values.</span></div>
+        <Button type="submit" loading={busy} disabled={busy || selectedIds.size === 0}><Plus size={14} />Create shared preset</Button>
+      </form>
+    </section>
+    <section className="admin-card admin-table-card">
+      <div className="admin-card-heading">
+        <div><span className="eyebrow">ACTIVE PLAYER CATALOG</span><h2>{total.toLocaleString()} players</h2><p>Selection is kept while you search and move between pages.</p></div>
+      </div>
+      {loading && <div className="admin-table-loading">Updating results…</div>}
+      {catalog.length === 0
+        ? <EmptyState icon={<Search />} title="No players found" text="Try a different search term." />
+        : <div className="admin-table-scroll"><table><thead><tr>
+            <th><input
+              type="checkbox"
+              aria-label="Select all players on this page"
+              checked={allPageSelected}
+              onChange={() => setSelectedIds(current => {
+                const next = new Set(current)
+                if (allPageSelected) pageIds.forEach(id => next.delete(id))
+                else pageIds.forEach(id => { if (next.size < 500) next.add(id) })
+                return next
+              })}
+            /></th><th>Player</th><th>Country</th><th>Role</th><th>Base price</th>
+          </tr></thead><tbody>
+            {catalog.map(player => <tr key={player.id}>
+              <td><input type="checkbox" checked={selectedIds.has(player.id)} onChange={() => togglePlayer(player.id)} aria-label={`Select ${player.name}`} /></td>
+              <td><strong>{player.name}</strong></td><td>{player.country || '—'}</td><td>{player.role}</td>
+              <td>{player.base_price.toLocaleString()} INR</td>
+            </tr>)}
+          </tbody></table></div>}
+      <div className="admin-pagination">
+        <span>Page {page + 1} of {pageCount} · {total.toLocaleString()} players</span>
+        <div>
+          <Button type="button" variant="secondary" className="button-small" disabled={page === 0 || loading} onClick={() => onPageChange(page - 1)}>Previous</Button>
+          <Button type="button" variant="secondary" className="button-small" disabled={page + 1 >= pageCount || loading} onClick={() => onPageChange(page + 1)}>Next</Button>
+        </div>
+      </div>
+    </section>
+    <section className="admin-card">
+      <div className="admin-card-heading"><div><span className="eyebrow">AVAILABLE TO USERS</span><h2>Shared presets</h2></div></div>
+      {presets.length === 0
+        ? <p className="admin-form-help">No player presets have been created yet.</p>
+        : <div className="admin-preset-list">{presets.map(preset => <article key={preset.id}>
+            <span><strong>{preset.name}</strong><small>{preset.player_count} players · Created by {preset.creator_name || 'BidArena'}</small></span>
+            <small>{dateLabel(preset.created_at)}</small>
+          </article>)}</div>}
     </section>
   </div>
 }
