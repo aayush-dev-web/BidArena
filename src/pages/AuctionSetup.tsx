@@ -25,6 +25,7 @@ export default function AuctionSetup() {
   const [recommendedPlayers, setRecommendedPlayers] = useState<PopularAuctionPlayer[]>([])
   const [playerPresets, setPlayerPresets] = useState<PlayerPreset[]>([])
   const [selectedPresetId, setSelectedPresetId] = useState('')
+  const [presetSearch, setPresetSearch] = useState('')
   const [presetName, setPresetName] = useState('')
   const [presetError, setPresetError] = useState('')
   const [presetNotice, setPresetNotice] = useState('')
@@ -100,6 +101,10 @@ export default function AuctionSetup() {
   }, [id, room, search, country, speciality, grade])
 
   const queued = pool.filter(player => player.status === 'queued')
+  const filteredPresets = playerPresets.filter(preset =>
+    `${preset.name} ${preset.creator_name}`.toLocaleLowerCase().includes(presetSearch.trim().toLocaleLowerCase()),
+  )
+  const selectedPresetIsVisible = filteredPresets.some(preset => preset.id === selectedPresetId)
   const countryOptions = [...new Set([
     ...countries,
     ...catalog.map(player => player.country?.trim() ?? ''),
@@ -218,6 +223,15 @@ export default function AuctionSetup() {
       <section className="panel auction-presets-panel">
         <div className="panel-heading"><div><span className="eyebrow">SHARED PLAYER POOLS</span><h2>Player presets</h2><p>Use a community preset or save this pool for other auction hosts.</p></div></div>
         <div className="auction-presets-controls">
+          <label>
+            Search presets
+            <span className="auction-preset-search-input"><Search size={15} /><input
+              value={presetSearch}
+              onChange={event => setPresetSearch(event.target.value)}
+              placeholder="Search by name, e.g. T20 by BidArena"
+              aria-label="Search player presets by name"
+            /></span>
+          </label>
           <label className="auction-preset-player-search">
             <span>Search players to add</span>
             <span className="auction-preset-search-input"><Search size={15} /><input
@@ -229,12 +243,12 @@ export default function AuctionSetup() {
           </label>
           <label>
             Choose a preset
-            <select value={selectedPresetId} onChange={event => setSelectedPresetId(event.target.value)} disabled={playerPresets.length === 0}>
-              <option value="">No presets available</option>
-              {playerPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name} · {preset.player_count} players · by {preset.creator_name}</option>)}
+            <select value={selectedPresetIsVisible ? selectedPresetId : ''} onChange={event => setSelectedPresetId(event.target.value)} disabled={filteredPresets.length === 0}>
+              <option value="">{filteredPresets.length ? 'Select a preset' : 'No matching presets'}</option>
+              {filteredPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name} by {preset.creator_name} · {preset.player_count} players</option>)}
             </select>
           </label>
-          <Button type="button" variant="secondary" disabled={busy || !selectedPresetId} loading={busy} onClick={() => void applySelectedPreset()}>
+          <Button type="button" variant="secondary" disabled={busy || !selectedPresetIsVisible} loading={busy} onClick={() => void applySelectedPreset()}>
             <BookmarkPlus size={15} />Use preset
           </Button>
           <form onSubmit={event => void saveCurrentPreset(event)}>
