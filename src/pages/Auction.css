@@ -2032,7 +2032,7 @@
   .live-auction-main {
     min-height: 0;
     height: 100%;
-    grid-template-rows: auto auto clamp(125px, 22vh, 160px) auto;
+    grid-template-rows: auto auto auto clamp(125px, 22vh, 160px);
     align-content: start;
     gap: 4px;
     overflow: hidden;
@@ -2453,7 +2453,7 @@
 
   .live-auction-main {
     display: grid;
-    grid-template-rows: minmax(280px, auto) minmax(58px, auto) minmax(140px, 1fr) auto;
+    grid-template-rows: minmax(280px, auto) auto minmax(58px, auto) minmax(140px, 1fr);
     align-content: start;
     gap: 4px;
     height: 100%;
@@ -2602,7 +2602,9 @@
   }
 
   .live-auction-main > .auction-control-panel > h3 {
-    display: none;
+    display: block;
+    margin: 0;
+    font-size: 10px;
   }
 
   .live-auction-main > .auction-control-panel .auction-control-row {
@@ -2610,9 +2612,9 @@
   }
 
   .live-auction-main > .auction-control-panel .button {
-    min-height: 22px;
-    padding: 0 7px;
-    font-size: 9px;
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 10px;
   }
 
   .live-auction-grid > .auction-side-panel {
@@ -2660,7 +2662,7 @@
   }
 
   .live-auction-main {
-    grid-template-rows: minmax(260px, auto) minmax(58px, auto) minmax(135px, 1fr) auto;
+    grid-template-rows: minmax(260px, auto) auto minmax(58px, auto) minmax(135px, 1fr);
     gap: 4px;
   }
 

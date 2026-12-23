@@ -990,6 +990,15 @@ export default function LiveAuction() {
                   {unsoldWindowRemaining !== null && <div className="auction-ready-countdown" role="status"><Timer size={16} />Unsold window closes in <strong>{unsoldWindowRemaining}s</strong></div>}
                   {isHost && state?.auction_phase === 'waiting' && <Link className="button button-secondary" to={`/rooms/${id}/auction-setup`}>Manage player pool</Link>}</div>}
           </section>
+          {isHost && state && <section className="panel auction-control-panel">
+            <h3>Host controls</h3>
+            <div className="auction-control-row">
+              {state.status === 'live' && <Button variant="secondary" disabled={busy} onClick={() => void act('pause')}><Pause size={15} />Pause</Button>}
+              {state.status === 'paused' && <Button disabled={busy} onClick={() => void act('resume')}><Play size={15} />Resume</Button>}
+              {state.status === 'live' && !state.highest_bid_team_id && <Button variant="secondary" disabled={busy} onClick={() => void act('mark_unsold')}>Mark unsold</Button>}
+              {state.auction_phase === 'unsold_window' && <span className="auction-bid-note">Unsold window · {unsoldWindowRemaining ?? 0}s</span>}
+            </div>
+          </section>}
           {snapshot && snapshot.budgets.length > 0 && <section className="panel auction-purse-panel" aria-label="All teams remaining purse">
             <h3><UsersRound size={14} /> Remaining purse</h3>
             <div className="auction-purse-list">{[...snapshot.budgets]
@@ -1050,15 +1059,6 @@ export default function LiveAuction() {
               {displayedLots.length < visibleLots.length && <button className="auction-player-list-more" onClick={() => setPlayerListLimit(limit => limit + 50)}>
                 Show more players ({visibleLots.length - displayedLots.length} left)
               </button>}
-            </div>
-          </section>}
-          {isHost && state && <section className="panel auction-control-panel">
-            <h3>Host controls</h3>
-            <div className="auction-control-row">
-              {state.status === 'live' && <Button variant="secondary" disabled={busy} onClick={() => void act('pause')}><Pause size={15} />Pause</Button>}
-              {state.status === 'paused' && <Button disabled={busy} onClick={() => void act('resume')}><Play size={15} />Resume</Button>}
-              {state.status === 'live' && !state.highest_bid_team_id && <Button variant="secondary" disabled={busy} onClick={() => void act('mark_unsold')}>Mark unsold</Button>}
-              {state.auction_phase === 'unsold_window' && <span className="auction-bid-note">Unsold window · {unsoldWindowRemaining ?? 0}s</span>}
             </div>
           </section>}
             </>}
