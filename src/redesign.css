@@ -2989,6 +2989,59 @@ body {
   background: #eaf8ed;
 }
 
+.app-shell .weekly-leaderboard-row > .avatar {
+  border: 1px solid #b9ddc2;
+  color: #075c2b;
+  background: #eaf8ed;
+}
+
+.app-shell .weekly-leaderboard-row .weekly-lineup-link {
+  padding: 4px 7px;
+  border-color: #9bd5a8;
+  color: #075c2b;
+  background: #eaf8ed;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.app-shell .weekly-leaderboard-row .weekly-lineup-link:hover,
+.app-shell .weekly-leaderboard-row .weekly-lineup-link:focus-visible {
+  border-color: #087c34;
+  color: #064c25;
+  background: #d9f2df;
+}
+
+.app-shell .home-weekly-leaderboard .weekly-leaderboard-owner > strong,
+.app-shell .home-weekly-leaderboard .home-weekly-award-owner > strong {
+  color: #17233c;
+}
+
+.app-shell .home-weekly-leaderboard .weekly-leaderboard-owner > small,
+.app-shell .home-weekly-leaderboard .home-weekly-award-owner > small,
+.app-shell .home-weekly-leaderboard .weekly-leaderboard-team-name,
+.app-shell .home-weekly-leaderboard .home-weekly-award-team {
+  color: #40516b;
+}
+
+.app-shell .home-weekly-leaderboard .weekly-leaderboard-you {
+  padding: 3px 6px;
+  color: #fff;
+  background: #087c34;
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.app-shell .home-weekly-leaderboard .weekly-leaderboard-team-logo {
+  border-color: #cbd9ce;
+  color: #40516b;
+  background: #f3f8f4;
+}
+
+.app-shell .home-weekly-leaderboard .weekly-leaderboard-points,
+.app-shell .home-weekly-leaderboard .home-weekly-award > b {
+  color: #075c2b;
+}
+
 @media (max-width: 360px) {
   .app-shell > .desktop-sidebar {
     gap: 4px;
