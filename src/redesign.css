@@ -1810,19 +1810,24 @@ textarea:focus-visible {
 
   .app-shell > .desktop-sidebar {
     display: flex;
-    flex: 0 0 46px;
-    height: 46px;
-    min-height: 46px;
-    padding-right: 10px;
-    padding-left: 10px;
+    flex: 0 0 54px;
+    height: 54px;
+    min-height: 54px;
+    gap: 7px;
+    padding-right: 12px;
+    padding-left: 12px;
+    border-radius: 0 0 18px 18px;
+    border-color: #d7e8dc;
+    box-shadow: 0 5px 18px #173a2212;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-brand {
-    width: 82px;
+    width: 78px;
+    flex: 0 0 78px;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-brand img {
-    width: 82px;
+    width: 78px;
     height: 30px;
   }
 
@@ -1833,28 +1838,45 @@ textarea:focus-visible {
     flex-direction: row !important;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: space-around;
-    gap: 0;
-    margin: 0 3px;
-    overflow: hidden;
+    justify-content: space-between;
+    gap: 3px;
+    margin: 0;
+    padding: 3px;
+    overflow: visible;
+    border: 1px solid #e1eee4;
+    border-radius: 999px;
+    background: #f3f9f4;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-links a,
   .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled {
-    min-width: 23px;
-    min-height: 30px;
+    min-width: 28px;
+    min-height: 34px;
     display: flex !important;
-    flex: 0 1 auto;
+    flex: 1 1 0;
     flex-direction: row !important;
     justify-content: center;
-    padding: 0 3px;
+    padding: 0 2px;
+    border-radius: 999px;
     font-size: 0;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-links a > svg,
   .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled > svg {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.9px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a.active {
+    color: #075c2b;
+    background: #fff;
+    box-shadow: 0 2px 7px #173a221c, inset 0 0 0 1px #dcebe0;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a:hover:not(.active) {
+    color: #087c34;
+    background: #e4f4e8;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-links a > span,
@@ -1864,21 +1886,31 @@ textarea:focus-visible {
 
   .app-shell > .desktop-sidebar > .topbar-actions {
     flex: 0 0 auto;
-    gap: 2px;
+    gap: 5px;
   }
 
   .app-shell > .desktop-sidebar .icon-button {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e1eee4;
+    border-radius: 50%;
+    color: #34425e;
+    background: #f6faf7;
   }
 
   .app-shell > .desktop-sidebar .profile-trigger .avatar {
-    width: 27px;
-    height: 27px;
+    width: 31px;
+    height: 31px;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #b9ddc2, 0 2px 6px #173a2218;
   }
 
   .app-shell > .desktop-sidebar .profile-trigger {
     gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
   }
 
   .app-shell > .desktop-sidebar .profile-trigger-name,
@@ -2938,48 +2970,82 @@ body {
 }
 
 @media (max-width: 760px) {
+  .app-shell > .desktop-sidebar {
+    height: 54px;
+    min-height: 54px;
+    gap: 7px;
+    padding-right: 12px;
+    padding-left: 12px;
+    border-radius: 0 0 18px 18px;
+    border-color: #d7e8dc;
+    box-shadow: 0 5px 18px #173a2212;
+  }
+
   .app-shell > .desktop-sidebar > .sidebar-links {
-    justify-content: center;
+    justify-content: space-between;
     gap: 3px;
-    margin: 0 4px;
+    margin: 0;
+    padding: 3px;
     overflow: visible;
+    border: 1px solid #e1eee4;
+    border-radius: 999px;
+    background: #f3f9f4;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-links a,
   .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled {
-    min-width: 30px;
+    min-width: 28px;
     min-height: 34px;
     flex: 1 1 0;
     padding: 0 2px;
+    border-radius: 999px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a.active {
+    color: #075c2b;
+    background: #fff;
+    box-shadow: 0 2px 7px #173a221c, inset 0 0 0 1px #dcebe0;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a:hover:not(.active) {
+    color: #087c34;
+    background: #e4f4e8;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-links a > svg,
   .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled > svg {
     width: 18px;
     height: 18px;
+    stroke-width: 1.9px;
   }
 
   .app-shell > .desktop-sidebar > .topbar-actions {
-    gap: 4px;
+    gap: 5px;
   }
 
   .app-shell > .desktop-sidebar .icon-button {
     width: 32px;
     height: 32px;
+    border: 1px solid #e1eee4;
+    border-radius: 50%;
+    color: #34425e;
+    background: #f6faf7;
   }
 
   .app-shell > .desktop-sidebar .profile-trigger .avatar {
-    width: 29px;
-    height: 29px;
+    width: 31px;
+    height: 31px;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #b9ddc2, 0 2px 6px #173a2218;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-brand {
-    width: 78px;
-    flex: 0 0 78px;
+    width: 76px;
+    flex: 0 0 76px;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-brand img {
-    width: 78px;
+    width: 76px;
   }
 }
 
@@ -3009,6 +3075,30 @@ body {
   border-color: #087c34;
   color: #064c25;
   background: #d9f2df;
+}
+
+.app-shell .profile-page .dashboard-hero-photo-controls > strong {
+  color: #17233c;
+  font-size: 13px;
+}
+
+.app-shell .profile-page .dashboard-hero-photo-controls > p,
+.app-shell .profile-page .dashboard-hero-photo-controls > small {
+  color: #40516b;
+  font-size: 11px;
+}
+
+.app-shell .profile-page .signout-button {
+  border: 1px solid #cbd9ce;
+  color: #075c2b;
+  background: #fff;
+}
+
+.app-shell .profile-page .signout-button:hover,
+.app-shell .profile-page .signout-button:focus-visible {
+  border-color: #9bd5a8;
+  color: #064c25;
+  background: #eaf8ed;
 }
 
 .app-shell .home-weekly-leaderboard .weekly-leaderboard-owner > strong,
