@@ -4,11 +4,21 @@
   padding-bottom: 30px;
 }
 
-.trading-heading {
+.content-page.trading-page > .page-heading.trading-heading {
+  min-height: 148px;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 22px clamp(24px, 3.2vw, 44px);
   gap: 16px;
+}
+
+.content-page.trading-page > .page-heading.trading-heading > div {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  text-align: left;
 }
 
 .trading-heading h1 {
@@ -26,22 +36,6 @@
   font-size: 13px;
 }
 
-.trading-notifications-toggle {
-  flex: 0 0 auto;
-}
-
-.trading-notifications-toggle b {
-  min-width: 17px;
-  height: 17px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #141a12;
-  background: #c6f36a;
-  font-size: 9px;
-}
-
-.trading-notifications,
 .trading-xi-callout {
   align-items: stretch;
   flex-direction: column;
@@ -56,11 +50,6 @@
   border: 1px solid #ffffff12;
   border-radius: 13px;
   background: #161d27;
-}
-
-.trading-notifications {
-  display: grid;
-  gap: 8px;
 }
 
 .trading-section-heading {
@@ -856,32 +845,6 @@
   font-size: 8px;
 }
 
-.trading-notification {
-  padding: 9px;
-  display: grid;
-  gap: 3px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: #bac4d0;
-  background: #ffffff05;
-  text-align: left;
-  cursor: pointer;
-}
-
-.trading-notification.is-unread {
-  border-color: #c6f36a26;
-  background: #c6f36a0a;
-}
-
-.trading-notification span {
-  font-size: 10px;
-}
-
-.trading-notification small {
-  color: #83909e;
-  font-size: 8px;
-}
-
 .trading-error {
   padding: 9px 11px;
   display: flex;
@@ -1118,20 +1081,15 @@
 }
 
 @media (max-width: 640px) {
-  .trading-heading {
+  .content-page.trading-page > .page-heading.trading-heading {
+    min-height: 132px;
     align-items: flex-start;
+    padding: 20px;
   }
 
   .trading-heading p {
     max-width: 240px;
     font-size: 11px;
-  }
-
-  .trading-notifications-toggle {
-    min-height: 32px;
-    padding: 0 8px;
-    gap: 4px;
-    font-size: 9px;
   }
 
   .trading-overview,

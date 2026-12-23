@@ -84,8 +84,8 @@ export default function Profile() {
       <Link className="back-link" to="/dashboard"><ArrowLeft size={15} /> Back to home</Link>
       <div className="page-heading">
         <span className="eyebrow">YOUR ACCOUNT</span>
-        <h1>Profile <span>&amp; team.</span></h1>
-        <p>Update your player details and reusable team identity for future auctions.</p>
+        <h1>Profile <span>&amp; account.</span></h1>
+        <p>View and manage your account details and reusable team identity.</p>
       </div>
 
       <form className="profile-form" onSubmit={submit}>

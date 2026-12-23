@@ -147,6 +147,116 @@
   margin-top: 14px;
 }
 
+.room-lobby-route .lobby-start-action {
+  display: none;
+}
+
+.auction-ready-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-color: #bde8c8;
+  background: linear-gradient(120deg, #f1fbf3, #fff 60%);
+}
+
+.auction-ready-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.auction-ready-heading h2 {
+  margin: 4px 0;
+  color: #17233c;
+  font: 750 20px/1.2 var(--heading);
+}
+
+.auction-ready-heading p,
+.auction-ready-requirement {
+  margin: 0;
+  color: #52617a;
+  font-size: 12px;
+}
+
+.auction-ready-participants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auction-ready-participants li {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #34425e;
+  background: #fff;
+  font-size: 11px;
+}
+
+.auction-ready-participants li.is-ready {
+  border-color: #bde8c8;
+  background: #f1fbf3;
+}
+
+.auction-ready-avatar {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #087c34;
+  background: #e4f7e9;
+}
+
+.auction-ready-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.auction-ready-participants li > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auction-ready-participants li strong {
+  color: #75839a;
+  font-size: 10px;
+}
+
+.auction-ready-participants li.is-ready strong {
+  color: #087c34;
+}
+
+.auction-ready-countdown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  border-radius: 999px;
+  color: #075c2b;
+  background: #dcf8e3;
+  font-size: 13px;
+}
+
+.auction-ready-countdown strong {
+  font-size: 17px;
+}
+
 .lobby-start-action > small {
   color: #e1e4e9;
   font-size: 11px;
@@ -1017,73 +1127,6 @@
   padding: 0 5px;
   font-size: 10px;
   white-space: nowrap;
-}
-
-.auction-bid-activity {
-  display: grid;
-  gap: 5px;
-  margin-top: 7px;
-  padding: 7px 9px;
-  border: 1px solid #ffffff12;
-  border-radius: 8px;
-  background: #101721a8;
-}
-
-.auction-bid-activity > strong {
-  color: #cbd4df;
-  font-size: 9px;
-}
-
-.auction-bid-activity ol {
-  display: grid;
-  gap: 3px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.auction-bid-activity li {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 3px;
-  border-top: 1px solid #ffffff0d;
-}
-
-.auction-bid-activity li > span {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.auction-bid-activity li strong {
-  overflow: hidden;
-  color: #e6ebf0;
-  font-size: 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.auction-bid-activity li small {
-  overflow: hidden;
-  color: #909ba8;
-  font-size: 7px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.auction-bid-activity li b {
-  flex: 0 0 auto;
-  color: #c6f36a;
-  font-size: 9px;
-}
-
-.auction-bid-activity p {
-  margin: 0;
-  color: #9da7b3;
-  font-size: 8px;
 }
 
 .auction-bid-button {
@@ -2130,16 +2173,6 @@
     font-size: 8px;
   }
 
-  .auction-bid-activity {
-    gap: 3px;
-    margin-top: 3px;
-    padding: 4px 6px;
-  }
-
-  .auction-bid-activity li {
-    padding-top: 2px;
-  }
-
   .auction-inline-bid-controls {
     grid-template-columns: 55px minmax(0, 1fr);
     gap: 4px;
@@ -2669,6 +2702,27 @@
 }
 
 @media (max-width: 760px) {
+  .auction-ready-panel {
+    padding: 14px;
+  }
+
+  .auction-ready-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .auction-ready-heading h2 {
+    font-size: 17px;
+  }
+
+  .auction-ready-heading > .button {
+    width: 100%;
+  }
+
+  .auction-ready-participants {
+    grid-template-columns: 1fr;
+  }
+
   .auction-primary-stats {
     max-height: none;
     overflow: hidden;

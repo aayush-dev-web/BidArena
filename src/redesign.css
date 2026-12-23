@@ -1,0 +1,2398 @@
+:root {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --surface: #fff;
+  --surface-2: #f8fafc;
+  --line: #e6ebf2;
+  --lime: #087c34;
+  --gold: #f2ad22;
+  --text: #15233f;
+  --muted: #52617a;
+  --red: #df4851;
+  --heading: 'Manrope', 'DM Sans', sans-serif;
+}
+
+body {
+  color: var(--text);
+  background: var(--bg);
+}
+
+button,
+input,
+select,
+textarea {
+  color-scheme: light;
+}
+
+::selection {
+  color: #0e5529;
+  background: #baf2c9;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 50px minmax(0, 1fr);
+  grid-template-areas: 'sidebar' 'main';
+  color: var(--text);
+  background: linear-gradient(180deg, #f8fafc, #f4f7fb 60%, #f8fafc);
+}
+
+.desktop-sidebar {
+  grid-area: sidebar;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  width: 100%;
+  height: 50px;
+  min-height: 0;
+  padding: 0 clamp(20px, 3vw, 46px);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border: 0;
+  border-bottom: 1px solid #e8edf3;
+  background: #ffffffed;
+  box-shadow: 0 2px 12px #172b4508;
+  backdrop-filter: blur(18px);
+}
+
+.sidebar-brand {
+  width: 126px;
+  height: auto;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0;
+}
+
+.sidebar-brand img {
+  width: 112px;
+  height: 36px;
+  object-position: left center;
+}
+
+.sidebar-links {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, .7vw, 10px);
+  margin: 0 10px;
+}
+
+.app-shell > .desktop-sidebar > .sidebar-links {
+  display: flex;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0 10px !important;
+  overflow: hidden;
+}
+
+.app-shell > .desktop-sidebar > .sidebar-links > a,
+.app-shell > .desktop-sidebar > .sidebar-links > .sidebar-nav-disabled {
+  flex: 0 1 auto;
+  flex-direction: row !important;
+  align-items: center;
+}
+
+.sidebar-links a,
+.sidebar-nav-disabled {
+  min-height: 32px;
+  padding: 0 clamp(8px, 1.15vw, 16px);
+  gap: 8px;
+  border-radius: 999px;
+  color: #34425e;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+
+.sidebar-links a > svg,
+.sidebar-nav-disabled > svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sidebar-links a:hover {
+  color: #087c34;
+  background: #effaf2;
+  transform: translateY(-1px);
+}
+
+.sidebar-links a.active {
+  color: #087c34;
+  background: #e9f8ed;
+  box-shadow: none;
+}
+
+.sidebar-links a.active:after {
+  display: none;
+}
+
+.sidebar-links a > span {
+  display: inline-flex;
+}
+
+.sidebar-links .auction-achievement-badges.is-compact {
+  display: none;
+}
+
+.sidebar-promo {
+  display: none;
+}
+
+.topbar {
+  grid-area: sidebar;
+  position: sticky;
+  top: 0;
+  z-index: 26;
+  justify-self: end;
+  width: max-content;
+  height: 50px;
+  padding: 0 clamp(20px, 3vw, 46px) 0 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.topbar-actions {
+  flex: 0 0 auto;
+  height: 100%;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.icon-button {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+  border-radius: 11px;
+  color: #34425e;
+  background: transparent;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+
+.icon-button:hover {
+  color: #087c34;
+  background: #effaf2;
+  transform: translateY(-1px);
+}
+
+.notification-unread-badge {
+  border-color: #fff;
+}
+
+.profile-trigger {
+  gap: 9px;
+  color: #24334e;
+}
+
+.profile-trigger > svg {
+  color: #64748b;
+}
+
+.profile-trigger-name {
+  max-width: 120px;
+  color: #24334e;
+}
+
+.profile-trigger .avatar {
+  width: 30px;
+  height: 30px;
+  background: #e9f8ed;
+  color: #087c34;
+}
+
+.profile-menu,
+.notification-menu {
+  border-color: #e5eaf1;
+  border-radius: 14px;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 16px 42px #2339561c;
+}
+
+.profile-menu a,
+.profile-menu button {
+  color: #34425e;
+}
+
+.profile-menu a:hover,
+.profile-menu button:hover,
+.notification-menu-heading button:hover {
+  color: #087c34;
+  background: #effaf2;
+}
+
+.notification-menu-heading {
+  border-color: #edf0f4;
+  color: #17233c;
+}
+
+.notification-announcement-list article {
+  border-color: #edf0f4;
+  background: #f8fafc;
+}
+
+.notification-announcement-list strong,
+.notification-announcement-list p {
+  color: #34425e;
+}
+
+.notification-announcement-list time {
+  color: #8190a4;
+}
+
+.notification-toast {
+  border-color: #b8e9c5;
+  color: #15233f;
+  background: #fff;
+  box-shadow: 0 12px 32px #172b4520;
+}
+
+.notification-toast > svg:first-child {
+  color: #119642;
+}
+
+.notification-toast small {
+  color: #64748b;
+}
+
+.main-content {
+  grid-area: main;
+  width: 100%;
+  max-width: 1530px;
+  padding: 18px clamp(20px, 2vw, 30px) 54px;
+}
+
+.main-content .leaderboard-page {
+  gap: 16px;
+}
+
+.main-content .leaderboard-heading {
+  border-color: #dce5ee;
+  background: linear-gradient(120deg, #fff, #f3f8f4);
+  box-shadow: 0 5px 18px #172b450c;
+}
+
+.main-content .leaderboard-heading > .eyebrow {
+  color: #087c34;
+}
+
+.main-content .leaderboard-heading h1,
+.main-content .leaderboard-panel-heading h2 {
+  color: #17233c;
+}
+
+.main-content .leaderboard-heading h1 span {
+  color: #087c34;
+}
+
+.main-content .leaderboard-heading p,
+.main-content .leaderboard-panel-heading > span,
+.main-content .leaderboard-winner-owner small,
+.main-content .leaderboard-empty {
+  color: #52617a;
+}
+
+.main-content .leaderboard-week {
+  color: #075c2b;
+}
+
+.main-content .leaderboard-panel {
+  border-color: #e2e8f0;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 4px 16px #172b450b;
+}
+
+.main-content .leaderboard-winner {
+  border-color: #b7dfc0;
+  color: #087c34;
+  background: #f0faf2;
+}
+
+.main-content .leaderboard-winner-owner strong,
+.main-content .leaderboard-winner-points,
+.main-content .leaderboard-empty strong {
+  color: #17233c;
+}
+
+.main-content .leaderboard-empty {
+  border-color: #cbd5e1;
+  background: #fff;
+}
+
+.main-content .leaderboard-empty svg {
+  color: #087c34;
+}
+
+.main-content .leaderboard-page .weekly-leaderboard-row {
+  border-color: #e2e8f0;
+  background: #fff;
+}
+
+.main-content .leaderboard-page .weekly-leaderboard-row.is-current-user {
+  border-color: #9bd5a8;
+  background: #effaf2;
+  box-shadow: inset 3px 0 #087c34;
+}
+
+.main-content .leaderboard-page .weekly-leaderboard-rank,
+.main-content .leaderboard-page .weekly-leaderboard-points {
+  color: #087c34;
+}
+
+.main-content .leaderboard-page .weekly-leaderboard-owner > strong,
+.main-content .leaderboard-page .weekly-leaderboard-team-name {
+  color: #24334e;
+}
+
+.main-content .leaderboard-page .weekly-leaderboard-owner > small {
+  color: #52617a;
+}
+
+.main-content .leaderboard-page .weekly-leaderboard-you {
+  color: #075c2b;
+  background: #d9f2df;
+}
+
+.main-content .leaderboard-page .weekly-lineup-link {
+  border-color: #9bd5a8;
+  color: #075c2b;
+  background: #f0faf2;
+}
+
+.main-content .leaderboard-page .weekly-lineup-link:hover,
+.main-content .leaderboard-page .weekly-lineup-link:focus-visible {
+  border-color: #087c34;
+  color: #064c25;
+  background: #e2f5e6;
+}
+
+.page-stack {
+  gap: 22px;
+}
+
+.content-page {
+  width: 100%;
+  max-width: none;
+}
+
+.page-heading {
+  position: relative;
+  min-height: 166px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px clamp(24px, 3.2vw, 44px);
+  border: 1px solid #343b46;
+  border-radius: 20px;
+  background:
+    linear-gradient(100deg, #10151de8 0%, #10151dba 48%, #10151d70 100%),
+    url('/images/dashboard-hero-bg.jpg') center 38% / cover no-repeat,
+    #10151d;
+  box-shadow: 0 8px 26px #10151d20;
+  animation: redesign-enter .48s cubic-bezier(.2, .75, .3, 1) both;
+}
+
+.page-heading::after {
+  position: absolute;
+  right: 4%;
+  bottom: -96px;
+  width: min(390px, 39%);
+  height: 260px;
+  background: url('/images/auction-stadium.svg') center / contain no-repeat;
+  content: '';
+  opacity: .12;
+  filter: grayscale(1) brightness(1.7);
+  pointer-events: none;
+  animation: redesign-art-float 8s ease-in-out infinite;
+}
+
+.page-heading > * {
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  color: #11843b;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+.page-heading .eyebrow,
+.trading-heading .eyebrow {
+  color: #f2c65d;
+}
+
+.page-heading h1 {
+  margin: 5px 0 8px;
+  color: #f8fafc;
+  font: 800 clamp(30px, 4vw, 46px)/1.08 var(--heading);
+  letter-spacing: -1.7px;
+}
+
+.page-heading h1 span,
+.trading-heading h1 span {
+  color: #f2c65d;
+}
+
+.page-heading > p,
+.page-heading p {
+  margin: 0;
+  color: #d3d9e2;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.button {
+  min-height: 42px;
+  border-radius: 999px;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px #168c3b1d;
+}
+
+.button-primary {
+  color: #fff;
+  background: #087c34;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: #087c34;
+}
+
+.button-secondary {
+  border-color: #e1e7ee;
+  color: #24334e;
+  background: #fff;
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: #9edcaf;
+  color: #087c34;
+  background: #f7fcf8;
+}
+
+.button-quiet {
+  color: #52617a;
+}
+
+.button-danger {
+  border-color: #f3c7c7;
+  color: #b93838;
+  background: #fff5f5;
+}
+
+.panel,
+.home-weekly-leaderboard,
+.home-history-card,
+.home-recent-room,
+.home-action-card,
+.home-stat-card,
+.room-card,
+.team-card,
+.players-filter-panel,
+.player-card,
+.trading-overview,
+.trading-section,
+.trading-xi-callout,
+.trading-host-panel,
+.trading-locked,
+.help-card,
+.feedback-panel,
+.my-feedback-panel,
+.profile-panel {
+  border-color: #e5ebf2;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 3px 12px #1c31500a;
+}
+
+.content-section,
+.home-action-section,
+.home-recent-section,
+.home-auction-history {
+  min-width: 0;
+}
+
+.section-title h2,
+.home-section-heading h2 {
+  color: #17233c;
+}
+
+.section-title .eyebrow,
+.home-section-heading .eyebrow {
+  color: #12843a;
+}
+
+.count-badge,
+.home-history-count {
+  color: #087c34;
+  background: #eaf8ed;
+}
+
+.inline-link,
+.home-view-all {
+  color: #119642;
+}
+
+.empty-state {
+  border-color: #dce5ee;
+  color: #263650;
+  background: #fff;
+}
+
+.empty-state p,
+.home-history-empty p {
+  color: #64748b;
+}
+
+.empty-icon,
+.home-action-icon,
+.home-recent-icon,
+.home-first-room-icon,
+.team-logo {
+  border-color: #d5f0dc;
+  color: #119642;
+  background: #eaf8ed;
+}
+
+.status-pill {
+  border: 0;
+  border-radius: 999px;
+  color: #16813b;
+  background: #e4f8e9;
+}
+
+.status-pill i {
+  background: currentColor;
+  box-shadow: none;
+}
+
+.status-waiting {
+  color: #936a10;
+  background: #fff5d8;
+}
+
+.status-live {
+  color: #087c34;
+  background: #dcf7e4;
+}
+
+.status-completed {
+  color: #16813b;
+  background: #e4f8e9;
+}
+
+.team-grid {
+  gap: 12px;
+}
+
+.team-card {
+  min-height: 92px;
+  padding: 16px;
+  border-radius: 17px;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.team-card:hover,
+.room-card:hover,
+.home-recent-room:hover,
+.home-action-card:hover,
+.player-card:hover {
+  transform: translateY(-3px);
+  border-color: #b7e7c2;
+  box-shadow: 0 12px 26px #1c315012;
+}
+
+.team-logo {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+}
+
+.team-card-main strong,
+.room-info strong {
+  color: #17233c;
+  font-size: 14px;
+}
+
+.team-card-main small,
+.room-info > span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.team-room-link {
+  color: #12843a;
+}
+
+.room-list {
+  gap: 9px;
+}
+
+.room-card {
+  min-height: 76px;
+  padding: 13px 17px;
+  border-radius: 17px;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.room-card-emblem {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 13px;
+  color: #119642;
+  background: #eaf8ed;
+}
+
+.room-code-block small {
+  color: #78869c;
+}
+
+.room-code-block strong {
+  color: #087c34;
+}
+
+.room-arrow {
+  width: 38px;
+  height: 38px;
+  padding: 10px;
+  border-radius: 12px;
+  color: #34425e;
+  background: #f3f5f8;
+}
+
+.dashboard-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(330px, .95fr);
+  align-content: start;
+  gap: 18px;
+  padding-top: 0;
+}
+
+.dashboard-home > .dashboard-hero,
+.dashboard-home > .home-stats,
+.dashboard-home > .home-action-section,
+.dashboard-home > .home-auction-history,
+.dashboard-home > .global-error {
+  grid-column: 1 / -1;
+}
+
+.dashboard-home > .dashboard-hero { grid-row: 1; }
+.dashboard-home > .home-stats { grid-row: 2; }
+.dashboard-home > .home-action-section { grid-row: 3; }
+.dashboard-home > .home-recent-section { grid-column: 1; grid-row: 4; }
+.dashboard-home > .home-weekly-leaderboard { grid-column: 2; grid-row: 4; }
+.dashboard-home > .home-auction-history { grid-row: 5; }
+
+.dashboard-home:has(> .alert) > .alert { grid-column: 1 / -1; grid-row: 2; }
+.dashboard-home:has(> .alert) > .home-stats { grid-row: 3; }
+.dashboard-home:has(> .alert) > .home-action-section { grid-row: 4; }
+.dashboard-home:has(> .alert) > .home-recent-section,
+.dashboard-home:has(> .alert) > .home-weekly-leaderboard { grid-row: 5; }
+.dashboard-home:has(> .alert) > .home-auction-history { grid-row: 6; }
+
+.dashboard-hero {
+  min-height: 192px;
+  padding: 26px clamp(25px, 3.5vw, 48px);
+  border: 1px solid #343b46;
+  border-radius: 21px;
+  background:
+    linear-gradient(100deg, #10151de8, #10151dba 55%, #10151d70),
+    url('/images/dashboard-hero-bg.jpg') center 35% / cover no-repeat,
+    #10151d;
+  box-shadow: 0 8px 25px #10151d20;
+}
+
+.dashboard-hero-photo {
+  opacity: .62;
+  filter: brightness(.62);
+  mix-blend-mode: normal;
+}
+
+.dashboard-hero .eyebrow {
+  color: #f2c65d;
+}
+
+.dashboard-hero h1 {
+  color: #f8fafc;
+  font-size: clamp(30px, 4vw, 46px);
+  letter-spacing: -1.8px;
+}
+
+.dashboard-hero h1 span {
+  color: #f2c65d;
+}
+
+.dashboard-hero p {
+  color: #d3d9e2;
+  font-size: 14px;
+}
+
+.home-stats {
+  gap: 13px;
+}
+
+.home-stat-card {
+  min-height: 105px;
+  align-items: center;
+  padding: 18px;
+  border-color: #e5ebf2;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 4px 12px #1c315009;
+}
+
+.home-stat-card:hover {
+  border-color: #b4e7c1;
+  background: #fff;
+  box-shadow: 0 10px 24px #1c315012;
+}
+
+.home-stat-icon {
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 50%;
+  color: #119642;
+  background: #e5f8e9;
+}
+
+.home-stat-live {
+  color: #1199da;
+  background: #e5f5fc;
+}
+
+.home-stat-copy small {
+  color: #62718b;
+  font-size: 9px;
+}
+
+.home-stat-copy strong {
+  color: #17233c;
+  font-size: 27px;
+}
+
+.home-stat-copy > span {
+  color: #718099;
+  font-size: 10px;
+}
+
+.home-stat-arrow {
+  color: #72829a;
+}
+
+.dashboard-home .home-action-section {
+  display: grid;
+  gap: 12px;
+}
+
+.home-actions-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-action-card {
+  min-height: 82px;
+  padding: 14px;
+  border-radius: 15px;
+  background: #fff;
+  color: #17233c;
+  transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease, color .2s ease;
+}
+
+.home-action-card strong {
+  color: #17233c;
+  font-size: 11px;
+}
+
+.home-action-card:hover,
+.home-action-card:focus-visible {
+  border-color: #8bd19b;
+  background: #effaf2;
+  color: #0e5730;
+  box-shadow: 0 10px 24px #168c3b1a;
+}
+
+.home-action-card:hover strong,
+.home-action-card:focus-visible strong {
+  color: #0e5730;
+}
+
+.home-action-card:hover small,
+.home-action-card:focus-visible small {
+  color: #52617a;
+}
+
+.home-action-card:hover > svg,
+.home-action-card:focus-visible > svg {
+  color: #119642;
+}
+
+.home-action-card small,
+.home-history-title small,
+.home-history-team,
+.home-history-players li small {
+  color: #718099;
+}
+
+.home-recent-section,
+.home-weekly-leaderboard {
+  min-width: 0;
+  align-self: start;
+}
+
+.home-weekly-leaderboard {
+  gap: 11px;
+  padding: 17px;
+  border: 1px solid #e5ebf2;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 14px #1c315009;
+}
+
+.home-weekly-leaderboard .home-section-heading h2 {
+  color: #17233c;
+}
+
+.home-weekly-leaderboard .home-section-heading h2 svg {
+  color: #119642;
+}
+
+.home-weekly-award,
+.weekly-leaderboard-row {
+  border-color: #edf0f4;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.home-weekly-award-owner > strong,
+.weekly-leaderboard-owner > strong {
+  color: #263650;
+}
+
+.home-weekly-award-owner > small,
+.weekly-leaderboard-owner > small {
+  color: #77869d;
+}
+
+.home-weekly-award-team,
+.weekly-leaderboard-team-name {
+  color: #53637c;
+}
+
+.home-weekly-award > b,
+.weekly-leaderboard-points {
+  color: #11843a;
+}
+
+.weekly-leaderboard-row.is-current-user {
+  border-color: #b7e7c2;
+  background: #f1fbf3;
+  box-shadow: inset 3px 0 #119642;
+}
+
+.weekly-leaderboard-rank,
+.home-current-leaderboard-heading {
+  color: #11843a;
+}
+
+.home-weekly-note {
+  border-color: #bde8c8;
+  color: #287044;
+  background: #f1fbf3;
+}
+
+.home-weekly-history-warning {
+  border-color: #f2dda8;
+  color: #826214;
+  background: #fffaf0;
+}
+
+.home-recent-section {
+  display: grid;
+  gap: 11px;
+  padding: 17px;
+  border: 1px solid #e5ebf2;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 14px #1c315009;
+}
+
+.home-recent-list {
+  gap: 7px;
+}
+
+.home-recent-room {
+  min-height: 61px;
+  padding: 8px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.home-recent-info strong {
+  color: #263650;
+  font-size: 11px;
+}
+
+.home-recent-info small {
+  color: #718099;
+}
+
+.home-history-card {
+  border-radius: 15px;
+}
+
+.home-history-title strong,
+.home-history-players li strong {
+  color: #25344f;
+}
+
+.home-history-players {
+  border-color: #edf0f4;
+}
+
+.home-history-players li {
+  background: #f7f9fc;
+}
+
+.home-history-empty {
+  border-color: #d9e3ed;
+  color: #25344f;
+  background: #fff;
+}
+
+.home-history-empty p,
+.home-history-no-players {
+  color: #718099;
+}
+
+.players-page {
+  gap: 18px;
+}
+
+.players-filter-panel {
+  gap: 11px;
+  padding: 17px;
+  border-radius: 17px;
+}
+
+.players-search,
+.players-country-select select,
+.auction-search,
+.auction-preset-search-input {
+  border-color: #dfe6ee;
+  color: #52617a;
+  background: #fff;
+}
+
+.players-search:focus-within,
+.auction-search:focus-within {
+  border-color: #78cc8d;
+  box-shadow: 0 0 0 3px #11964212;
+}
+
+.players-search input,
+.auction-search input,
+.auction-preset-search-input input {
+  color: #24334e;
+}
+
+.players-search input::placeholder,
+.auction-search input::placeholder {
+  color: #8794a8;
+}
+
+.players-country-select,
+.players-country-select select,
+.players-result-count {
+  color: #66758d;
+}
+
+.players-role-filters button,
+.players-category-filters button {
+  border-color: #e1e7ef;
+  color: #34425e;
+  background: #fff;
+}
+
+.players-role-filters button:hover,
+.players-role-filters button.active,
+.players-category-filters button:hover,
+.players-category-filters button.active {
+  border-color: #087c34;
+  color: #fff;
+  background: #087c34;
+}
+
+.players-role-filters button span,
+.players-category-filters button span {
+  color: inherit;
+  opacity: 1;
+}
+
+.players-grid {
+  gap: 13px;
+}
+
+.player-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 15px;
+  border-radius: 17px;
+  box-shadow: 0 4px 14px #1c315009;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.player-card-header {
+  gap: 13px;
+}
+
+.player-photo {
+  width: 76px;
+  height: 82px;
+  border-radius: 14px;
+}
+
+.player-photo-wrap {
+  flex: 0 0 auto;
+}
+
+.player-photo {
+  border-color: #dce9df;
+  background: #f0f8f2;
+}
+
+.player-card-identity h2 {
+  color: #17233c;
+  font-size: 15px;
+}
+
+.player-card-identity p {
+  color: #64748b;
+}
+
+.player-auction-tier {
+  border-color: #e9edf3;
+  color: #60708a;
+  background: #f8fafc;
+}
+
+.player-auction-tier strong,
+.player-role-tags span {
+  color: #087c34;
+  background: #eaf8ed;
+}
+
+.player-details span,
+.player-stat small {
+  color: #718099;
+}
+
+.player-stat strong {
+  color: #23334f;
+}
+
+.player-stat-group h3 {
+  color: #087c34;
+}
+
+.player-stat-toggle {
+  border-color: #bfe7c8;
+  color: #087c34;
+  background: #f3fbf5;
+}
+
+.players-pagination button {
+  border-color: #dfe6ee;
+  color: #34425e;
+  background: #fff;
+}
+
+.players-pagination button:hover:not(:disabled) {
+  border-color: #119642;
+  color: #087c34;
+}
+
+.trading-page {
+  max-width: none;
+  gap: 18px;
+}
+
+.trading-heading {
+  min-height: 190px;
+  align-items: center;
+  padding: 25px clamp(24px, 3.2vw, 44px);
+  background:
+    linear-gradient(100deg, #10151de8, #10151dba 52%, #10151d70),
+    url('/images/dashboard-hero-bg.jpg') center 38% / cover no-repeat,
+    #10151d;
+}
+
+.trading-heading h1 {
+  margin: 4px 0 7px;
+  color: #f8fafc;
+  font-size: clamp(34px, 4.5vw, 54px);
+  letter-spacing: -2px;
+}
+
+.trading-heading p {
+  color: #d3d9e2;
+  font-size: 14px;
+}
+
+.trading-notifications-toggle b {
+  color: #fff;
+  background: #087c34;
+}
+
+.trading-room-picker {
+  max-width: 560px;
+  color: #52617a;
+}
+
+.trading-room-picker select,
+.trading-draft-teams select,
+.trading-duration input {
+  border-color: #dfe6ee;
+  color: #24334e;
+  background: #fff;
+}
+
+.trading-overview {
+  border-radius: 17px;
+  background: linear-gradient(110deg, #fff, #f7fcf8);
+}
+
+.trading-overview > h2,
+.trading-xi-callout h2 {
+  color: #17233c;
+}
+
+.trading-overview > p,
+.trading-xi-callout p,
+.trading-muted {
+  color: #64748b;
+}
+
+.trading-status,
+.trading-duration,
+.trading-toggle {
+  color: #52617a;
+}
+
+.trading-status.is-open,
+.trading-time-left,
+.trading-section-heading > svg,
+.trading-metric > span {
+  color: #087c34;
+}
+
+.trading-status.is-open i {
+  background: #119642;
+  box-shadow: 0 0 8px #11964244;
+}
+
+.trading-refresh {
+  border-color: #e1e7ee;
+  color: #52617a;
+  background: #fff;
+}
+
+.trading-metric {
+  border-color: #e9edf3;
+  background: #fff;
+}
+
+.trading-metric small {
+  color: #78869b;
+}
+
+.trading-metric strong {
+  color: #17233c;
+}
+
+.trading-tabs {
+  padding: 7px;
+  border: 1px solid #e5ebf2;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 14px #1c315009;
+}
+
+.trading-tabs button {
+  min-height: 41px;
+  border-radius: 999px;
+  color: #34425e;
+}
+
+.trading-tabs button:hover,
+.trading-tabs button.is-active {
+  color: #fff;
+  background: #087c34;
+}
+
+.trading-offer-card,
+.trading-player-card,
+.trading-notification {
+  border-color: #e5ebf2;
+  color: #24334e;
+  background: #fff;
+}
+
+.trading-offer {
+  border-radius: 16px;
+  box-shadow: 0 4px 14px #1c315009;
+}
+
+.trading-section-heading h2,
+.trading-offer-top strong {
+  color: #17233c;
+}
+
+.trading-notifications,
+.trading-host-panel,
+.trading-section,
+.trading-xi-callout,
+.trading-locked {
+  border-radius: 16px;
+}
+
+.trading-xi-callout.is-ready {
+  border-color: #b9e8c5;
+  background: #f0fbf3;
+}
+
+.trading-ai-callout {
+  border-color: #c9def6;
+  background: #f3f8ff;
+}
+
+.profile-page {
+  width: min(100%, 1120px);
+  max-width: 1120px;
+  margin: 0 auto;
+  gap: 17px;
+}
+
+.profile-page > .page-heading {
+  min-height: 180px;
+}
+
+.profile-form {
+  gap: 14px;
+}
+
+.profile-panel {
+  padding: 20px;
+  border-radius: 18px;
+}
+
+.profile-section-heading {
+  color: #11843a;
+}
+
+.profile-section-heading h2,
+.profile-identity-copy h2,
+.dashboard-hero-photo-controls > strong {
+  color: #17233c;
+}
+
+.profile-section-heading p,
+.profile-identity-copy p,
+.dashboard-hero-photo-controls > p,
+.dashboard-hero-photo-controls > small {
+  color: #64748b;
+}
+
+.profile-hero,
+.dashboard-hero-photo-settings,
+.team-identity-editor,
+.readonly-field {
+  border-color: #e8edf3;
+  background: #fafbfd;
+}
+
+.profile-achievements > strong {
+  color: #53637c;
+}
+
+.dashboard-hero-photo-preview,
+.team-profile-preview {
+  border-color: #dfe7ed;
+  color: #119642;
+  background: #f2f8f4;
+}
+
+.readonly-field span {
+  color: #64748b;
+}
+
+.readonly-field strong,
+.team-identity-fields .field-label {
+  color: #24334e;
+}
+
+.signout-button {
+  color: #637189;
+}
+
+.help-page {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.help-page > .page-heading,
+.help-page > .help-guide-grid,
+.help-page > .help-footer-note {
+  grid-column: 1 / -1;
+}
+
+.help-guide-grid {
+  gap: 13px;
+}
+
+.help-card,
+.feedback-panel,
+.my-feedback-panel {
+  padding: 18px;
+  border-radius: 17px;
+}
+
+.help-card-heading h2,
+.feedback-panel .help-card-heading h2,
+.my-feedback-panel .help-card-heading h2 {
+  color: #17233c;
+}
+
+.help-card-heading p,
+.my-feedback-panel .help-card-heading p {
+  color: #64748b;
+}
+
+.help-card-icon {
+  color: #119642;
+  background: #e7f8eb;
+}
+
+.help-card ol {
+  color: #53637c;
+}
+
+.help-card li::marker {
+  color: #119642;
+}
+
+.my-feedback-panel {
+  background: #f0faf2;
+}
+
+.my-feedback-list article {
+  border-color: #e3ebe5;
+  background: #fff;
+}
+
+.my-feedback-list article > p {
+  color: #34425e;
+}
+
+.my-feedback-reply {
+  border-color: #cfead5;
+  background: #f4fbf5;
+}
+
+.help-footer-note {
+  color: #718099;
+}
+
+.help-footer-note svg {
+  color: #119642;
+}
+
+.input,
+input.input,
+select.input,
+textarea.input,
+.field input,
+.field select,
+.field textarea {
+  border-color: #dce4ec;
+  color: #24334e;
+  background: #fff;
+}
+
+.input:focus,
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: #75c989;
+  box-shadow: 0 0 0 3px #11964212;
+}
+
+.field-label,
+.field > span:first-child {
+  color: #40516b;
+}
+
+.field-hint {
+  color: #74839a;
+}
+
+.alert,
+.global-error {
+  border-radius: 12px;
+}
+
+.mobile-nav {
+  display: none;
+}
+
+.page-stack > :not(.page-heading) {
+  animation: redesign-enter .42s cubic-bezier(.2, .75, .3, 1) both;
+}
+
+.page-stack > :nth-child(2) { animation-delay: .025s; }
+.page-stack > :nth-child(3) { animation-delay: .05s; }
+.page-stack > :nth-child(4) { animation-delay: .075s; }
+.page-stack > :nth-child(5) { animation-delay: .1s; }
+
+/* Keep secondary text readable on the light surfaces used throughout the app. */
+.notification-announcement-list time,
+.notification-toast small,
+.room-code-block small,
+.home-stat-copy > span,
+.home-action-card small,
+.home-history-title small,
+.home-history-team,
+.home-history-players li small,
+.home-weekly-award-owner > small,
+.weekly-leaderboard-owner > small,
+.home-recent-info small,
+.players-search input::placeholder,
+.auction-search input::placeholder,
+.player-card-identity p,
+.player-auction-tier,
+.player-details span,
+.player-stat small,
+.trading-overview > p,
+.trading-xi-callout p,
+.trading-muted,
+.trading-metric small,
+.profile-section-heading p,
+.profile-identity-copy p,
+.dashboard-hero-photo-controls > p,
+.dashboard-hero-photo-controls > small,
+.profile-achievements > strong,
+.readonly-field span,
+.help-card-heading p,
+.my-feedback-panel .help-card-heading p,
+.help-card ol,
+.help-footer-note,
+.field-hint {
+  color: #52617a;
+}
+
+.button-primary,
+.players-role-filters button.active,
+.players-category-filters button.active,
+.trading-tabs button:hover,
+.trading-tabs button.is-active {
+  background-color: #087c34;
+}
+
+.trading-status.is-open,
+.trading-time-left,
+.players-result-count,
+.players-country-select {
+  color: #52617a;
+}
+
+.trading-status.is-open {
+  color: #087c34;
+}
+
+.inline-link,
+.home-view-all,
+.team-room-link,
+.section-title .eyebrow,
+.home-section-heading .eyebrow,
+.profile-section-heading,
+.help-card-icon,
+.help-card li::marker,
+.help-footer-note svg,
+.player-stat-group h3 {
+  color: #087c34;
+}
+
+.home-stat-icon,
+.home-action-icon,
+.home-recent-icon,
+.home-first-room-icon,
+.room-card-emblem,
+.team-logo,
+.empty-icon,
+.help-card-icon {
+  color: #087c34;
+}
+
+.main-content .content-page .content-section .section-title h2 {
+  color: #17233c;
+}
+
+.main-content .content-page .room-card,
+.main-content .content-page .team-card {
+  border-color: #e5ebf2;
+  color: #24334e;
+  background: #fff;
+  backdrop-filter: none;
+}
+
+.main-content .content-page .room-card .room-info strong,
+.main-content .content-page .team-card .team-card-main strong {
+  color: #17233c;
+}
+
+.main-content .content-page .room-card .room-info > span,
+.main-content .content-page .team-card .team-card-main small {
+  color: #52617a;
+}
+
+.main-content .content-page .room-code-block small {
+  color: #52617a;
+}
+
+.main-content .players-page .player-stat-group {
+  border-color: #dce5ee;
+  background: #f3f6fa;
+}
+
+.main-content .players-page .player-stat-group h3 {
+  color: #087c34;
+}
+
+.main-content .players-page .player-stat-group h3 span,
+.main-content .players-page .player-stat small {
+  color: #52617a;
+}
+
+.main-content .players-page .player-stat strong {
+  color: #17233c;
+}
+
+.main-content .trading-page .trading-overview,
+.main-content .trading-page .trading-xi-callout,
+.main-content .trading-page .trading-host-panel,
+.main-content .trading-page .trading-section,
+.main-content .trading-page .trading-locked,
+.main-content .trading-page .trading-notifications {
+  border-color: #e5ebf2;
+  color: #24334e;
+  background: #fff;
+}
+
+.main-content .trading-page .trading-overview > h2,
+.main-content .trading-page .trading-section-heading h2,
+.main-content .trading-page .trading-xi-callout h2,
+.main-content .trading-page .trading-locked strong,
+.main-content .trading-page .trading-empty h2 {
+  color: #17233c;
+}
+
+.main-content .trading-page .trading-overview > p,
+.main-content .trading-page .trading-xi-callout p,
+.main-content .trading-page .trading-muted,
+.main-content .trading-page .trading-duration,
+.main-content .trading-page .trading-toggle,
+.main-content .trading-page .trading-locked p,
+.main-content .trading-page .trading-host-tools summary,
+.main-content .trading-page .trading-room-picker {
+  color: #52617a;
+}
+
+.main-content .trading-page .trading-metric,
+.main-content .trading-page .trading-player-card,
+.main-content .trading-page .trading-offer-card {
+  border-color: #dfe6ee;
+  color: #24334e;
+  background: #f8fafc;
+}
+
+.main-content .trading-page .trading-metric small,
+.main-content .trading-page .trading-offer-top > div small,
+.main-content .trading-page .trading-expiry,
+.main-content .trading-page .trading-player-details span,
+.main-content .trading-page .trading-player-details small {
+  color: #52617a;
+}
+
+.main-content .trading-page .trading-metric strong,
+.main-content .trading-page .trading-player-details strong,
+.main-content .trading-page .trading-offer-top > strong {
+  color: #17233c;
+}
+
+.main-content .trading-page .trading-search,
+.main-content .trading-page .trading-negotiation-list,
+.main-content .trading-page .trading-chat-compose input {
+  border-color: #dce4ec;
+  color: #34425e;
+  background: #fff;
+}
+
+.main-content .trading-page .trading-search input,
+.main-content .trading-page .trading-chat-compose input {
+  color: #17233c;
+}
+
+.main-content .trading-page .trading-tabs button {
+  border-color: #dce4ec;
+  color: #34425e;
+  background: #fff;
+}
+
+.main-content .trading-page .trading-tabs button:hover,
+.main-content .trading-page .trading-tabs button.is-active {
+  border-color: #087c34;
+  color: #fff;
+  background: #087c34;
+}
+
+.main-content .xi-page .xi-heading p,
+.main-content .xi-page .xi-helper,
+.main-content .xi-page .xi-submitted-at,
+.main-content .xi-page .xi-subheading small,
+.main-content .xi-page .xi-progress small,
+.main-content .xi-page .xi-lineup-copy small,
+.main-content .xi-page .xi-player-copy small,
+.main-content .xi-page .xi-empty p,
+.main-content .xi-page .xi-no-players {
+  color: #52617a;
+}
+
+.main-content .xi-page .xi-team-summary label,
+.main-content .xi-page .xi-lineup-controls label,
+.main-content .xi-page .xi-player-tools label,
+.main-content .xi-page .xi-gate p {
+  color: #34425e;
+}
+
+.main-content .xi-page .xi-section-heading h2,
+.main-content .xi-page .xi-subheading strong,
+.main-content .xi-page .xi-empty h2,
+.main-content .xi-page .xi-lineup-copy strong,
+.main-content .xi-page .xi-player-copy strong {
+  color: #17233c;
+}
+
+.main-content .xi-page .xi-summary-metrics small {
+  color: #52617a;
+}
+
+.main-content .xi-page .xi-summary-metrics strong {
+  color: #17233c;
+}
+
+.main-content .xi-page .xi-order-actions button:disabled {
+  opacity: .6;
+}
+
+.main-content .submitted-lineups {
+  border-color: #e5ebf2;
+  color: #24334e;
+  background: #fff;
+}
+
+.main-content .submitted-lineups-heading h2,
+.main-content .submitted-lineup-team strong,
+.main-content .submitted-lineup-player strong {
+  color: #17233c;
+}
+
+.main-content .submitted-lineups-heading > span,
+.main-content .submitted-lineup-team small,
+.main-content .submitted-lineup-player small,
+.main-content .submitted-lineups-empty {
+  color: #52617a;
+}
+
+.main-content .submitted-lineup-card {
+  border-color: #dce5ee;
+  background: #f8fafc;
+}
+
+.main-content .submitted-lineup-card > ol > li {
+  border-color: #e2e8f0;
+  background: #fff;
+}
+
+.main-content .submitted-lineup-position,
+.main-content .submitted-lineup-toggle {
+  color: #087c34;
+}
+
+.main-content .submitted-lineup-tags b {
+  color: #075c2b;
+  background: #e4f5e8;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #087c34;
+  outline-offset: 2px;
+}
+
+@keyframes redesign-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes redesign-art-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@media (max-width: 1100px) {
+  .desktop-sidebar {
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+
+  .sidebar-links {
+    gap: 0;
+  }
+
+  .sidebar-links a,
+  .sidebar-nav-disabled {
+    padding-right: 7px;
+    padding-left: 7px;
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .main-content {
+    padding-bottom: 40px;
+  }
+
+  .dashboard-home {
+    grid-template-columns: minmax(0, 1.25fr) minmax(290px, .9fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    grid-template-rows: 46px minmax(0, 1fr);
+  }
+
+  .app-shell > .desktop-sidebar {
+    display: flex;
+    flex: 0 0 46px;
+    height: 46px;
+    min-height: 46px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-brand {
+    width: 82px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-brand img {
+    width: 82px;
+    height: 30px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links {
+    min-width: 0;
+    display: flex !important;
+    flex: 1 1 auto;
+    flex-direction: row !important;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-around;
+    gap: 0;
+    margin: 0 3px;
+    overflow: hidden;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a,
+  .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled {
+    min-width: 23px;
+    min-height: 30px;
+    display: flex !important;
+    flex: 0 1 auto;
+    flex-direction: row !important;
+    justify-content: center;
+    padding: 0 3px;
+    font-size: 0;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a > svg,
+  .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a > span,
+  .app-shell > .desktop-sidebar > .sidebar-links .auction-achievement-badges {
+    display: none;
+  }
+
+  .app-shell > .desktop-sidebar > .topbar-actions {
+    flex: 0 0 auto;
+    gap: 2px;
+  }
+
+  .app-shell > .desktop-sidebar .icon-button {
+    width: 30px;
+    height: 30px;
+  }
+
+  .app-shell > .desktop-sidebar .profile-trigger .avatar {
+    width: 27px;
+    height: 27px;
+  }
+
+  .app-shell > .desktop-sidebar .profile-trigger {
+    gap: 0;
+  }
+
+  .app-shell > .desktop-sidebar .profile-trigger-name,
+  .app-shell > .desktop-sidebar .profile-trigger > svg,
+  .app-shell > .desktop-sidebar .profile-trigger .auction-achievement-badges {
+    display: none;
+  }
+
+  .main-content {
+    padding: 14px 14px 30px;
+  }
+
+  .page-stack {
+    gap: 15px;
+  }
+
+  .page-heading {
+    min-height: 143px;
+    padding: 20px;
+    border-radius: 17px;
+  }
+
+  .page-heading::after {
+    right: -5%;
+    width: 48%;
+    opacity: .1;
+  }
+
+  .page-heading h1 {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+
+  .page-heading > p,
+  .page-heading p {
+    max-width: 88%;
+    font-size: 12px;
+  }
+
+  .dashboard-home {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .dashboard-hero {
+    min-height: 158px;
+    padding: 20px;
+    border-radius: 17px;
+  }
+
+  .dashboard-hero h1 {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+
+  .home-stats {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .home-stat-card {
+    min-height: 79px;
+    padding: 12px;
+  }
+
+  .home-stat-icon {
+    width: 43px;
+    height: 43px;
+  }
+
+  .home-actions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-weekly-leaderboard,
+  .home-recent-section {
+    width: 100%;
+  }
+
+  .home-weekly-award {
+    grid-template-columns: 30px minmax(0, 1fr) max-content;
+  }
+
+  .home-weekly-award-team {
+    grid-column: 2 / 4;
+  }
+
+  .home-weekly-award > b {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .team-grid,
+  .players-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .room-card {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 8px 11px;
+    padding: 12px;
+  }
+
+  .room-info {
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+
+  .room-code-block {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .room-card > .status-pill {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .room-arrow {
+    display: none;
+  }
+
+  .players-filter-panel {
+    padding: 12px;
+  }
+
+  .players-role-filters,
+  .players-category-filters {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 3px;
+  }
+
+  .players-role-filters button,
+  .players-category-filters button {
+    flex: 0 0 auto;
+  }
+
+  .trading-tabs {
+    border-radius: 15px;
+  }
+
+  .trading-tabs button {
+    flex: 0 0 auto;
+  }
+
+  .trading-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trading-overview,
+  .trading-section,
+  .trading-host-panel {
+    padding: 13px;
+  }
+
+  .profile-page {
+    width: 100%;
+  }
+
+  .profile-panel {
+    padding: 14px;
+  }
+
+  .profile-hero {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .profile-achievements {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid #e8edf3;
+    padding: 12px 0 0;
+  }
+
+  .dashboard-hero-photo-settings {
+    flex-wrap: wrap;
+  }
+
+  .help-page {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .help-guide-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .feedback-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.room-lobby-route .room-dashboard-back {
+  color: #34425e;
+}
+
+.room-lobby-route .lobby-hero {
+  min-height: 205px;
+  border: 1px solid #dcebe1;
+  border-radius: 20px;
+  color: #17233c;
+  background:
+    linear-gradient(105deg, #ffffff 0%, #f5fcf7f2 50%, #e1f7e8d9 100%),
+    url('/images/auction-stadium.svg') right center / auto 100% no-repeat;
+  box-shadow: 0 8px 26px #172b450c;
+}
+
+.room-lobby-route .lobby-hero h1 {
+  color: #17233c;
+}
+
+.room-lobby-route .lobby-hero p,
+.room-lobby-route .lobby-code > span > small,
+.room-lobby-route .lobby-invite > span > small,
+.room-lobby-route .lobby-start-action > small {
+  color: #52617a;
+  text-shadow: none;
+}
+
+.room-lobby-route .lobby-code {
+  border-color: #e2e8f0;
+  border-radius: 12px;
+  color: #24334e;
+  background: #ffffffeb;
+}
+
+.room-lobby-route .lobby-code strong {
+  color: #17233c;
+}
+
+.room-lobby-route .lobby-invite {
+  border-color: #dce5ee;
+}
+
+.room-lobby-route .lobby-invite a {
+  color: #087c34;
+}
+
+.room-lobby-route .panel,
+.room-lobby-route .lobby-stat,
+.room-lobby-route .participant-row,
+.room-lobby-route .team-lobby-row {
+  border-color: #e2e8f0;
+  color: #24334e;
+  background: #fff;
+}
+
+.room-lobby-route .lobby-stat {
+  min-height: 76px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.room-lobby-route .lobby-stat small,
+.room-lobby-route .participant-name small,
+.room-lobby-route .team-lobby-row small {
+  color: #64748b;
+}
+
+.room-lobby-route .lobby-stat strong,
+.room-lobby-route .participant-name strong,
+.room-lobby-route .team-lobby-row strong,
+.room-lobby-route .lobby-panel h2 {
+  color: #17233c;
+}
+
+.room-lobby-route .stat-icon,
+.room-lobby-route .host-badge,
+.room-lobby-route .count-badge {
+  color: #087c34;
+  background: #e5f8e9;
+}
+
+.room-lobby-route .lobby-panel {
+  border-color: #e2e8f0;
+  background: #fff;
+  box-shadow: 0 5px 18px #172b4509;
+}
+
+.room-lobby-route .live-dot {
+  background: #12a150;
+}
+
+.room-lobby-route .auction-ready-panel {
+  border-color: #bde8c8;
+  background: linear-gradient(120deg, #effaf2, #fff 62%);
+}
+
+.room-lobby-route .auction-ready-participants li {
+  border-color: #e2e8f0;
+  color: #34425e;
+  background: #fff;
+}
+
+.room-lobby-route .auction-ready-participants li.is-ready {
+  border-color: #bde8c8;
+  background: #f1fbf3;
+}
+
+.live-auction-page .live-auction-header h1 {
+  color: #17233c;
+}
+
+.live-auction-page .live-auction-header .back-link {
+  color: #52617a;
+}
+
+.live-auction-page .auction-live-panel,
+.live-auction-page .auction-purse-panel,
+.live-auction-page .auction-player-list-panel,
+.live-auction-page .auction-control-panel,
+.live-auction-page .live-auction-teams {
+  border-color: #e2e8f0;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 5px 18px #172b4509;
+}
+
+.live-auction-page .auction-live-panel h2,
+.live-auction-page .auction-live-panel h3,
+.live-auction-page .auction-player-list-panel h3,
+.live-auction-page .auction-control-panel h3,
+.live-auction-page .live-auction-teams summary {
+  color: #17233c;
+}
+
+.live-auction-page .auction-status-pill,
+.live-auction-page .auction-spectator-banner {
+  border-color: #bde8c8;
+  color: #075c2b;
+  background: #eaf9ee;
+}
+
+.live-auction-page .auction-current-player,
+.live-auction-page .auction-player-stats > div {
+  border-color: #e2e8f0;
+  background: #fff;
+}
+
+.live-auction-page .auction-current-player h2,
+.live-auction-page .auction-player-stats strong {
+  color: #17233c;
+}
+
+.live-auction-page .auction-current-player p,
+.live-auction-page .auction-player-stats small,
+.live-auction-page .auction-player-leader small {
+  color: #52617a;
+}
+
+.live-auction-page .auction-player-bid-details > div {
+  border-color: #e2e8f0;
+  color: #24334e;
+  background: #f8fafc;
+}
+
+.live-auction-page .auction-player-bid-details > div > strong,
+.live-auction-page .auction-player-leader > span strong {
+  color: #17233c;
+}
+
+.live-auction-page .auction-custom-bid input {
+  border-color: #cbd5e1;
+  color: #17233c;
+  background: #fff;
+}
+
+.live-auction-page .auction-live-panel p,
+.live-auction-page .auction-live-panel small,
+.live-auction-page .auction-control-panel .auction-bid-note {
+  color: #52617a;
+}
+
+.live-auction-page .auction-countdown-panel,
+.live-auction-page .auction-current-bid,
+.live-auction-page .auction-starting-bid,
+.live-auction-page .auction-own-budget,
+.live-auction-page .auction-purse-item {
+  border-color: #e2e8f0;
+  color: #24334e;
+  background: #f8fafc;
+}
+
+.live-auction-page .auction-countdown,
+.live-auction-page .auction-current-bid-value,
+.live-auction-page .auction-own-budget strong,
+.live-auction-page .auction-purse-amount {
+  color: #087c34;
+}
+
+.live-auction-page .auction-quick-bid {
+  border-color: #bde8c8;
+  color: #075c2b;
+  background: #eaf9ee;
+}
+
+.live-auction-page .auction-quick-bid:hover:not(:disabled),
+.live-auction-page .auction-quick-bid:focus-visible {
+  border-color: #087c34;
+  background: #d8f3df;
+}
+
+.live-auction-page .auction-bid-button,
+.live-auction-page .auction-control-panel .button-primary {
+  color: #fff;
+  background: #11843b;
+}
+
+.live-auction-page .auction-player-filter-list button.is-active {
+  border-color: #bde8c8;
+  color: #075c2b;
+  background: #eaf9ee;
+}
+
+.live-auction-page .auction-player-filter-list button {
+  border-color: #e2e8f0;
+  color: #52617a;
+  background: #f8fafc;
+}
+
+.live-auction-page .auction-lot-status {
+  color: #52617a;
+  background: #f1f5f9;
+}
+
+.live-auction-page .auction-lot-status.status-sold {
+  color: #075c2b;
+  background: #e5f8e9;
+}
+
+.live-auction-page .auction-lot-status.status-unsold {
+  color: #9a5d00;
+  background: #fff4d6;
+}
+
+.live-auction-page .auction-player-table th {
+  color: #52617a;
+  background: #f8fafc;
+}
+
+.live-auction-page .auction-player-table td {
+  border-color: #e8edf3;
+  color: #34425e;
+}
+
+.live-auction-page .auction-player-table td strong,
+.live-auction-page .auction-player-table .auction-table-team {
+  color: #17233c;
+}
+
+.live-auction-page .auction-lot-status.status-queued,
+.live-auction-page .auction-lot-status.status-live {
+  color: #075c2b;
+  background: #e5f8e9;
+}
+
+.trading-page.trading-embedded {
+  width: 100%;
+  max-width: none;
+  padding-bottom: 0;
+}
+
+.trading-embedded .trading-overview,
+.trading-embedded .trading-section,
+.trading-embedded .trading-host-panel,
+.trading-embedded .trading-xi-callout,
+.trading-embedded .trading-locked {
+  border-color: #e2e8f0;
+  color: #24334e;
+  background: #fff;
+}
+
+.trading-embedded .trading-overview h2,
+.trading-embedded .trading-section-heading h2 {
+  color: #17233c;
+}
+
+.trading-embedded .trading-overview p,
+.trading-embedded .trading-muted {
+  color: #52617a;
+}
+
+.xi-embedded,
+.analysis-embedded {
+  width: 100%;
+  max-width: none;
+}
+
+.xi-embedded-intro h2 {
+  margin: 4px 0;
+  color: #17233c;
+  font: 750 20px/1.2 var(--heading);
+}
+
+.xi-embedded-intro p {
+  margin: 0;
+  color: #52617a;
+  font-size: 12px;
+}
+
+.xi-ai-analysis-button {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

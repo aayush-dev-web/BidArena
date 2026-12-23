@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import PlayingXI from './PlayingXI'
 import { useAuth } from '../context/AuthContext'
 import { PageLoading } from '../components/Layout'
 import { formatCurrency, readableError } from '../lib/utils'
@@ -26,18 +27,16 @@ import {
   configureRoomTrading,
   createTradeProposal,
   getTradeMessages,
-  getTradeNotifications,
   getTradingRooms,
   loadTradingRoom,
   manageTradingWindow,
-  markTradeNotificationRead,
   reportTrade,
   respondToTrade,
   reviewTradeReport,
   sendTradeMessage,
   setTradeSuspension,
 } from '../services/trading'
-import type { TradeMessage, TradeProposal, TradePurchase, TradeNotification, TradingRoom, TradingRoomData } from '../types/trading'
+import type { TradeMessage, TradeProposal, TradePurchase, TradingRoom, TradingRoomData } from '../types/trading'
 import './Trading.css'
 
 type TradingTab = 'available' | 'incoming' | 'sent' | 'negotiations' | 'history'
@@ -52,12 +51,16 @@ function tradingError(error: unknown): string {
   return readableError(error)
 }
 
-export default function Trades() {
+interface TradesProps {
+  roomId?: string
+  embedded?: boolean
+}
+
+export default function Trades({ roomId: fixedRoomId, embedded = false }: TradesProps) {
   const { user } = useAuth()
   const [rooms, setRooms] = useState<TradingRoom[]>([])
-  const [roomId, setRoomId] = useState('')
+  const [roomId, setRoomId] = useState(fixedRoomId ?? '')
   const [roomData, setRoomData] = useState<TradingRoomData | null>(null)
-  const [notifications, setNotifications] = useState<TradeNotification[]>([])
   const [tab, setTab] = useState<TradingTab>('available')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -70,8 +73,6 @@ export default function Trades() {
   const [confirming, setConfirming] = useState<TradeProposal | null>(null)
   const [messages, setMessages] = useState<TradeMessage[]>([])
   const [chatDraft, setChatDraft] = useState('')
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [pendingNotificationTradeId, setPendingNotificationTradeId] = useState('')
   const [senderTeamId, setSenderTeamId] = useState('')
   const [receiverTeamId, setReceiverTeamId] = useState('')
   const [senderPlayerIds, setSenderPlayerIds] = useState<string[]>([])
@@ -87,23 +88,16 @@ export default function Trades() {
     try {
       const result = await getTradingRooms(user.id)
       setRooms(result)
-      setRoomId(current => current && result.some(room => room.id === current) ? current : result[0]?.id ?? '')
+      setRoomId(current => fixedRoomId && result.some(room => room.id === fixedRoomId)
+        ? fixedRoomId
+        : current && result.some(room => room.id === current) ? current : result[0]?.id ?? '')
       setError('')
     } catch (reason) {
       setError(tradingError(reason))
     } finally {
       setLoading(false)
     }
-  }, [user])
-
-  const loadNotifications = useCallback(async () => {
-    if (!user) return
-    try {
-      setNotifications(await getTradeNotifications(user.id))
-    } catch (reason) {
-      setError(tradingError(reason))
-    }
-  }, [user])
+  }, [fixedRoomId, user])
 
   const loadRoom = useCallback(async () => {
     if (!roomId || !user) {
@@ -120,7 +114,7 @@ export default function Trades() {
     }
   }, [roomId, user])
 
-  useEffect(() => { void loadRooms(); void loadNotifications() }, [loadRooms, loadNotifications])
+  useEffect(() => { void loadRooms() }, [loadRooms])
   useEffect(() => { void loadRoom() }, [loadRoom])
   useEffect(() => {
     const timer = window.setInterval(() => setCurrentTime(Date.now()), 1000)
@@ -133,23 +127,22 @@ export default function Trades() {
     const channel = db.channel(`bidarena-trades-room-${roomId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trading_windows', filter: `room_id=eq.${roomId}` }, () => {
         if (debounceRef.current) window.clearTimeout(debounceRef.current)
-        debounceRef.current = window.setTimeout(() => { void loadRoom(); void loadNotifications() }, 180)
+        debounceRef.current = window.setTimeout(() => { void loadRoom() }, 180)
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trade_proposals', filter: `room_id=eq.${roomId}` }, () => {
         if (debounceRef.current) window.clearTimeout(debounceRef.current)
-        debounceRef.current = window.setTimeout(() => { void loadRoom(); void loadNotifications() }, 180)
+        debounceRef.current = window.setTimeout(() => { void loadRoom() }, 180)
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'completed_trades', filter: `room_id=eq.${roomId}` }, () => void loadRoom())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trade_audit_logs', filter: `room_id=eq.${roomId}` }, () => void loadRoom())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_team_budgets', filter: `room_id=eq.${roomId}` }, () => void loadRoom())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_purchases', filter: `room_id=eq.${roomId}` }, () => void loadRoom())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trade_notifications', filter: `user_id=eq.${user.id}` }, () => void loadNotifications())
       .subscribe()
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current)
       void db.removeChannel(channel)
     }
-  }, [loadNotifications, loadRoom, roomId, user])
+  }, [loadRoom, roomId, user])
 
   useEffect(() => {
     if (!selectedTrade || !supabase) {
@@ -166,16 +159,6 @@ export default function Trades() {
     return () => { void db.removeChannel(channel) }
   }, [selectedTrade])
 
-  useEffect(() => {
-    if (!pendingNotificationTradeId || !roomData) return
-    const offer = roomData.proposals.find(item => item.id === pendingNotificationTradeId)
-    if (offer) {
-      setSelectedTrade(offer)
-      setTab('negotiations')
-      setPendingNotificationTradeId('')
-    }
-  }, [pendingNotificationTradeId, roomData])
-
   const ownTeamIds = useMemo(() => roomData?.authorizedTeamIds ?? [], [roomData?.authorizedTeamIds])
   const myTeam = roomData?.teams.find(team => ownTeamIds.includes(team.id))
   const activeWindow = roomData?.windows.find(window => window.status === 'open' && currentTime > 0 && Date.parse(window.closes_at) > currentTime)
@@ -185,7 +168,6 @@ export default function Trades() {
     roomData?.auctionComplete
     && !hasOpenTradingWindow
     && (!roomData.room.trading_enabled || roomData.windows.some(window => window.status === 'closed'))
-    && pendingOffers.length === 0,
   )
   const incomingOffers = pendingOffers.filter(offer => ownTeamIds.includes(offer.receiver_team_id))
   const outgoingOffers = pendingOffers.filter(offer => ownTeamIds.includes(offer.sender_team_id))
@@ -197,7 +179,7 @@ export default function Trades() {
 
   const refresh = async () => {
     setLoading(true)
-    await Promise.all([loadRooms(), loadNotifications(), loadRoom()])
+    await Promise.all([loadRooms(), loadRoom()])
     setLoading(false)
   }
 
@@ -206,7 +188,7 @@ export default function Trades() {
     setError('')
     try {
       await action()
-      await Promise.all([loadRoom(), loadNotifications()])
+      await loadRoom()
     } catch (reason) {
       setError(tradingError(reason))
     } finally {
@@ -303,38 +285,17 @@ export default function Trades() {
     setTab('negotiations')
   }
 
-  const markRead = async (notification: TradeNotification) => {
-    if (notification.read_at) return
-    await runAction(async () => { await markTradeNotificationRead(notification.id) })
-  }
-
   if (loading && !roomData && rooms.length === 0) return <PageLoading label="Loading trading rooms..." />
 
-  return <div className="page-stack content-page trading-page">
-    <header className="page-heading trading-heading">
+  return <div className={`page-stack content-page trading-page${embedded ? ' trading-embedded' : ''}`}>
+    {!embedded && <header className="page-heading trading-heading">
       <div><span className="eyebrow">PLAYER MARKET</span><h1>Squad <span>trading.</span></h1>
         <p>Negotiate secure player exchanges with teams in your completed auctions.</p></div>
-      <button type="button" className="button button-secondary trading-notifications-toggle" onClick={() => setNotificationsOpen(!notificationsOpen)}>
-        <ArrowDownLeft size={16} />Updates{notifications.some(item => !item.read_at) && <b>{notifications.filter(item => !item.read_at).length}</b>}
-      </button>
-    </header>
-
-    {notificationsOpen && <section className="trading-notifications panel" aria-label="Trade notifications">
-      <div className="trading-section-heading"><h2>Trade updates</h2><button className="text-button" onClick={() => setNotificationsOpen(false)}>Close</button></div>
-      {notifications.length === 0 ? <p className="trading-muted">No trade updates yet.</p> : notifications.map(notification =>
-        <button key={notification.id} type="button" className={`trading-notification ${notification.read_at ? '' : 'is-unread'}`} onClick={() => {
-          setRoomId(notification.room_id)
-          setNotificationsOpen(false)
-          void markRead(notification)
-          if (notification.trade_id) setPendingNotificationTradeId(notification.trade_id)
-        }}>
-          <span>{notification.message}</span><small>{new Date(notification.created_at).toLocaleString()}</small>
-        </button>)}
-    </section>}
+    </header>}
 
     {error && <div className="trading-error" role="alert"><AlertCircle size={16} />{error}<button type="button" onClick={() => setError('')} aria-label="Dismiss error"><X size={14} /></button></div>}
 
-    {rooms.length > 0 && <label className="trading-room-picker">
+    {!fixedRoomId && rooms.length > 0 && <label className="trading-room-picker">
       <span>Auction room</span>
       <select value={roomId} onChange={event => setRoomId(event.target.value)}>
         {rooms.map(room => <option value={room.id} key={room.id}>{room.room_name} · {room.status}</option>)}
@@ -370,12 +331,14 @@ export default function Trades() {
                   ? `Resolve the ${pendingOffers.length} pending trade offer${pendingOffers.length === 1 ? '' : 's'} to unlock Playing XI selection.`
                   : 'The Playing XI option will appear here as soon as the room is ready for selection.'}</p>
           </div>
-          {playingXIReady && <Link className="button button-primary" to={`/rooms/${roomId}/playing-xi`}>
+          {playingXIReady && !embedded && <Link className="button button-primary" to={`/rooms/${roomId}/playing-xi`}>
             Build Playing XI <ArrowRight size={15} />
           </Link>}
         </section>}
 
-        {roomData.auctionComplete && <section className="panel trading-xi-callout trading-ai-callout">
+        {playingXIReady && embedded && <PlayingXI embedded />}
+
+        {roomData.auctionComplete && !embedded && <section className="panel trading-xi-callout trading-ai-callout">
           <div>
             <span className="eyebrow">AI TEAM ANALYSIS</span>
             <h2>Compare Playing XI analysis</h2>

@@ -24,7 +24,7 @@ const categoryLabels: Record<string, string> = {
   squad_depth: 'Squad depth',
 }
 
-export default function TeamAnalysisPage() {
+export default function TeamAnalysisPage({ embedded = false }: { embedded?: boolean }) {
   const { id = '' } = useParams()
   const { user } = useAuth()
   const [data, setData] = useState<PlayingXIData | null>(null)
@@ -94,11 +94,11 @@ export default function TeamAnalysisPage() {
   if (!data) return <div className="narrow-page"><Alert>{error || 'Room not found or you do not have access.'}</Alert><Link className="back-link" to="/teams"><ArrowLeft size={15} /> My teams</Link></div>
 
   return (
-    <div className="page-stack analysis-page">
-      <Link className="back-link" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link>
+    <div className={`page-stack analysis-page${embedded ? ' analysis-embedded' : ''}`}>
+      {!embedded && <Link className="back-link" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link>}
       <header className="analysis-heading">
         <div><span className="eyebrow">PHASE 5 · AI INSIGHTS + PLAYER-STAT RATINGS</span><h1>Team <span>analysis.</span></h1><p>{data.room.room_name} · {data.room.match_format} · AI-generated insights with ratings calculated from verified player statistics.</p></div>
-        <Link className="button button-secondary" to={`/rooms/${id}/playing-xi`}><Shield size={15} /> Playing XI</Link>
+        {!embedded && <Link className="button button-secondary" to={`/rooms/${id}/playing-xi`}><Shield size={15} /> Playing XI</Link>}
       </header>
       {error && <Alert>{error}<button type="button" className="text-button" onClick={() => { setLoading(true); void load() }}>Retry</button></Alert>}
 

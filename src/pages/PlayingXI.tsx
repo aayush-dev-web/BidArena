@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Clock3, Crown, LockKeyhole, Save, UserRound, UsersRound } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, Clock3, Crown, LockKeyhole, Save, Sparkles, UserRound, UsersRound } from 'lucide-react'
 import { Alert, Button } from '../components/UI'
 import { PageLoading } from '../components/Layout'
 import { SubmittedLineups } from '../components/SubmittedLineups'
@@ -11,13 +11,14 @@ import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import CountryFlag from '../components/CountryFlag'
 import { loadPlayingXI, requestRoomTeamJudgment, requestTeamAnalysis, savePlayingXI } from '../services/playingXI'
 import type { PlayingXIData, RoomTeamJudgment, XIPlayer } from '../types/playingXI'
+import TeamAnalysisPage from './TeamAnalysis'
 import './PlayingXI.css'
 
 function playerHas(player: XIPlayer, role: string) {
   return `${player.role} ${player.speciality ?? ''}`.toLowerCase().includes(role)
 }
 
-export default function PlayingXI() {
+export default function PlayingXI({ embedded = false }: { embedded?: boolean }) {
   const { id = '' } = useParams()
   const { user } = useAuth()
   const [data, setData] = useState<PlayingXIData | null>(null)
@@ -35,6 +36,8 @@ export default function PlayingXI() {
   const [judgmentMessage, setJudgmentMessage] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [showEmbeddedAnalysis, setShowEmbeddedAnalysis] = useState(false)
+  const [now, setNow] = useState(0)
 
   const load = useCallback(async () => {
     if (!user || !id) return
@@ -52,6 +55,10 @@ export default function PlayingXI() {
   }, [id, teamId, user])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(interval)
+  }, [])
   useEffect(() => {
     if (!supabase || !id) return
     const db = supabase
@@ -125,7 +132,7 @@ export default function PlayingXI() {
     !viceCaptainId || !selectedIds.includes(viceCaptainId) ? 'Choose a vice-captain from the selected XI.' : '',
     captainId && captainId === viceCaptainId ? 'Captain and vice-captain must be different players.' : '',
     !keeperRolesValid ? 'Captain/wicketkeeper assignments conflict with the host rules.' : '',
-    data?.settings?.deadline && Date.parse(data.settings.deadline) <= Date.now() && !data.settings.allow_post_submission_changes
+    data?.settings?.deadline && now > 0 && Date.parse(data.settings.deadline) <= now && !data.settings.allow_post_submission_changes
       ? 'The submission deadline has passed.' : '',
   ].filter(Boolean)
   const canSubmit = submitBlockers.length === 0
@@ -209,11 +216,13 @@ export default function PlayingXI() {
   if (!data) return <div className="narrow-page"><Alert>{error || 'Room not found or you do not have access.'}</Alert><Link className="back-link" to="/teams"><ArrowLeft size={15} /> My teams</Link></div>
 
   return (
-    <div className="page-stack xi-page">
-      <Link className="back-link" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link>
-      <header className="xi-heading">
+    <div className={`page-stack xi-page${embedded ? ' xi-embedded' : ''}`}>
+      {!embedded && <Link className="back-link" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link>}
+      {embedded
+        ? <div className="xi-embedded-intro"><span className="eyebrow">PLAYING XI</span><h2>Build your final lineup</h2><p>Choose your players, captain, vice-captain, and wicketkeeper.</p></div>
+        : <header className="xi-heading">
         <div><span className="eyebrow">PHASE 5 · FINAL TEAM</span><h1>Playing <span>XI.</span></h1><p>{data.room.room_name} · {data.room.match_format} · Submit your XI to trigger an AI comparison of every team lineup.</p></div>
-      </header>
+      </header>}
       {error && <Alert>{error}<button type="button" className="text-button" onClick={refresh}>Retry</button></Alert>}
       {notice && <div className="xi-notice" role="status"><Check size={16} />{notice}</div>}
       {showJudgmentBox && <section className="panel xi-ai-judgment" aria-live="polite">
@@ -238,6 +247,12 @@ export default function PlayingXI() {
               ? <p className="xi-ai-waiting">{judgmentMessage || 'All teams have submitted. Generate the AI judgment to see which XI is strongest.'}</p>
               : <p className="xi-ai-waiting">{judgmentMessage || `Waiting for ${data.teams.length - data.submissions.filter(submission => submission.status === 'submitted').length} more team(s) to submit. The AI will compare all XIs after every team has submitted.`}</p>}
       </section>}
+      {embedded && data.submission?.status === 'submitted' && <Button
+        className="xi-ai-analysis-button"
+        variant={showEmbeddedAnalysis ? 'secondary' : 'primary'}
+        onClick={() => setShowEmbeddedAnalysis(open => !open)}
+      ><Sparkles size={16} />{showEmbeddedAnalysis ? 'Hide AI analysis' : 'View AI analysis'}</Button>}
+      {embedded && showEmbeddedAnalysis && <TeamAnalysisPage embedded />}
       <SubmittedLineups lineups={data.roomLineups} />
       {data.teams.length === 0
         ? <section className="panel xi-empty"><UsersRound /><h2>No teams in this room</h2><p>Create a team before making a Playing XI.</p></section>

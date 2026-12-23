@@ -18,7 +18,7 @@
   min-height: 620px;
   padding: 27px 17px 20px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   border-right: 1px solid #ffffff10;
   background: #111720ed;
 }
@@ -39,9 +39,9 @@
 
 .sidebar-links {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 5px;
-  margin-top: 22px;
+  margin: 0 10px;
 }
 
 .sidebar-links a,
@@ -3027,7 +3027,7 @@
   }
 
   .desktop-sidebar {
-    display: none;
+    display: flex;
   }
 
   .topbar {

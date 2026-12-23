@@ -2,13 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, DoorOpen, Medal, Plus, Shield, Trophy, UsersRound, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { Alert, Button } from '../components/UI'
+import { Alert } from '../components/UI'
 import { Avatar, PageLoading } from '../components/Layout'
 import { WeeklyLeaderboardList } from '../components/WeeklyLeaderboardList'
-import { formatCurrency, readableError } from '../lib/utils'
-import { deleteMyAuctionHistory, getMyAuctionHistory, type UserAuctionHistory } from '../services/auctionHistory'
+import { readableError } from '../lib/utils'
 import { getDashboardData } from '../services/data'
-import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import { getWeeklyAuctionLeaderboard, type WeeklyAuctionLeaderboard } from '../services/weeklyAuctionLeaderboard'
 import type { AuctionRoom, Team } from '../types'
 
@@ -16,12 +14,9 @@ export default function Dashboard() {
   const { profile, user } = useAuth()
   const [rooms, setRooms] = useState<AuctionRoom[]>([])
   const [teams, setTeams] = useState<Team[]>([])
-  const [auctionHistory, setAuctionHistory] = useState<UserAuctionHistory[]>([])
   const [weeklyLeaderboard, setWeeklyLeaderboard] = useState<WeeklyAuctionLeaderboard | null>(null)
   const [loading, setLoading] = useState(true)
-  const [deletingHistoryId, setDeletingHistoryId] = useState('')
   const [error, setError] = useState('')
-  const [historyError, setHistoryError] = useState('')
   const [leaderboardError, setLeaderboardError] = useState('')
 
   const load = useCallback(async () => {
@@ -29,9 +24,6 @@ export default function Dashboard() {
     try {
       const [data] = await Promise.all([
         getDashboardData(user.id),
-        getMyAuctionHistory()
-          .then(history => { setAuctionHistory(history); setHistoryError('') })
-          .catch(reason => setHistoryError(`Auction history could not be loaded: ${readableError(reason)}`)),
         getWeeklyAuctionLeaderboard()
           .then(result => { setWeeklyLeaderboard(result); setLeaderboardError('') })
           .catch(reason => setLeaderboardError(`Weekly leaderboard could not be loaded: ${readableError(reason)}`)),
@@ -48,24 +40,10 @@ export default function Dashboard() {
 
   useEffect(() => { void load() }, [load])
 
-  const deleteHistory = async (item: UserAuctionHistory) => {
-    if (!window.confirm(`Delete "${item.room_name}" from your saved auction history? This cannot be undone.`)) return
-    setDeletingHistoryId(item.id)
-    setHistoryError('')
-    try {
-      await deleteMyAuctionHistory(item.id)
-      setAuctionHistory(current => current.filter(entry => entry.id !== item.id))
-    } catch (reason) {
-      setHistoryError(readableError(reason))
-    } finally {
-      setDeletingHistoryId('')
-    }
-  }
-
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] || user?.email?.split('@')[0] || 'Player'
   const liveRooms = rooms.filter(room => room.status === 'live').length
   const waitingRooms = rooms.filter(room => room.status === 'waiting').length
-  const recentRooms = rooms.slice(0, 3)
+  const recentRooms = rooms.slice(0, 5)
 
   if (loading) return <PageLoading />
 
@@ -74,9 +52,9 @@ export default function Dashboard() {
       <section className="welcome-panel dashboard-hero">
         {profile?.hero_image_url && <img className="dashboard-hero-photo" src={profile.hero_image_url} alt="" aria-hidden="true" />}
         <div className="welcome-copy">
-          <span className="eyebrow"><span className="live-dot" /> YOUR ARENA</span>
-          <h1>Good to see you, <span>{firstName}</span></h1>
-          <p>Your cricket auction hub. Check your rooms, teams, and next move.</p>
+          <span className="eyebrow">WELCOME BACK,</span>
+          <h1>{firstName}</h1>
+          <p>Good to see you again. Let&apos;s build your dream team.</p>
         </div>
       </section>
 
@@ -191,36 +169,6 @@ export default function Dashboard() {
           </div>}
       </section>
 
-      <section className="home-auction-history">
-        <div className="home-section-heading">
-          <div><span className="eyebrow">YOUR AUCTION RECORD</span><h2>Completed auctions</h2></div>
-          <span className="home-history-count">{auctionHistory.length} saved</span>
-        </div>
-        {historyError && <Alert>{historyError}</Alert>}
-        {auctionHistory.length === 0
-          ? <div className="home-history-empty"><strong>No completed auctions saved yet</strong><p>When an auction you joined or hosted finishes, its team and bought players will appear here.</p></div>
-          : <div className="home-history-list">{auctionHistory.map(item => (
-            <article className="home-history-card" key={item.id}>
-              <div className="home-history-card-heading">
-                <span className="home-recent-icon"><Trophy size={17} /></span>
-                <span className="home-history-title"><strong>{item.room_name}</strong><small>{item.match_format} · {new Date(item.auction_date).toLocaleString()}</small></span>
-                <span className="home-history-team">{item.team_name || 'No team'} · {item.players.length} players</span>
-                <Button type="button" className="button-small" variant="danger" disabled={deletingHistoryId === item.id} loading={deletingHistoryId === item.id} onClick={() => void deleteHistory(item)}>Delete</Button>
-              </div>
-              {item.players.length > 0
-                ? <ul className="home-history-players">{item.players.map(player => (
-                  <li key={player.player_id}>
-                    <span className="home-history-player-photo">{(player.photo_url || getLocalPlayerPhoto(player.name))
-                      ? <img src={player.photo_url || getLocalPlayerPhoto(player.name) || ''} alt="" loading="lazy" />
-                      : <Shield size={14} />}</span>
-                    <span><strong>{player.name}</strong><small>{player.role}{player.country ? ` · ${player.country}` : ''}</small></span>
-                    <strong>{formatCurrency(player.purchase_price)}</strong>
-                  </li>
-                ))}</ul>
-                : <p className="home-history-no-players">No players were purchased by your team in this auction.</p>}
-            </article>
-          ))}</div>}
-      </section>
     </div>
   )
 }

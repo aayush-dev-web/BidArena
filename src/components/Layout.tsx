@@ -152,7 +152,7 @@ export function AppLayout() {
 
   return (
     <div className={`app-shell${isLiveAuction ? ' app-shell-live-auction' : ''}${isPublicSubmittedXI ? ' app-shell-public-playing-xi' : ''}`}>
-      <aside className="desktop-sidebar">
+      <header className="desktop-sidebar">
         <Link className="sidebar-brand" to="/dashboard" aria-label="BidArena home">
           <img src="/images/bidarena-logo.png" alt="BidArena" />
         </Link>
@@ -170,9 +170,6 @@ export function AppLayout() {
           <strong>Build Your Squad.</strong>
           <strong>Own <span>The Arena.</span></strong>
         </div>
-      </aside>
-
-      <header className="topbar">
         <div className="topbar-actions">
           <div className="notification-menu-wrap">
             <button
@@ -237,15 +234,6 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      <nav className="mobile-nav" aria-label="Primary navigation">
-        <NavLink to="/dashboard" end className={homeActive ? 'active' : undefined}><House size={18} /><span>Home</span></NavLink>
-        <NavLink to="/auctions"><DoorOpen size={18} /><span>Auctions</span></NavLink>
-        <NavLink to="/players"><UserRound size={18} /><span>Players</span></NavLink>
-        <NavLink to="/trades"><ArrowLeftRight size={18} /><span>Trades</span></NavLink>
-        <NavLink to="/teams"><UsersRound size={18} /><span>Teams</span></NavLink>
-        <NavLink to="/profile"><CircleUserRound size={18} /><span>Profile</span></NavLink>
-        <NavLink to="/help"><CircleHelp size={18} /><span>Help</span></NavLink>
-      </nav>
     </div>
   )
 }

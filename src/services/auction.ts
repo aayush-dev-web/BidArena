@@ -5,6 +5,7 @@ import type {
   AuctionLiveState,
   AuctionPlayer,
   AuctionPurchase,
+  AuctionReadiness,
   AuctionState,
   AuctionSnapshot,
   PlayerCatalogEntry,
@@ -99,7 +100,7 @@ export async function getAuctionLiveActivity(
   const db = client()
   const [stateResult, bidsResult] = await Promise.all([
     db.from('auction_state')
-      .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,updated_at')
+      .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,auction_phase,ready_countdown_ends_at,unsold_window_ends_at,updated_at')
       .eq('room_id', roomId)
       .maybeSingle(),
     db.from('bids')
@@ -216,7 +217,7 @@ export async function getAuctionSnapshot(roomId: string): Promise<AuctionSnapsho
 export async function getAuctionLiveState(roomId: string): Promise<AuctionLiveState | null> {
   const { data, error } = await client()
     .from('auction_state')
-    .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,updated_at')
+    .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,auction_phase,ready_countdown_ends_at,unsold_window_ends_at,updated_at')
     .eq('room_id', roomId)
     .maybeSingle()
   if (error) throw error
@@ -303,9 +304,32 @@ export async function startAuction(roomId: string) {
   if (error) throw error
 }
 
-export async function startAuctionCountdown(roomId: string) {
-  const { error } = await client().rpc('start_auction_countdown', { p_room_id: roomId })
+export async function getAuctionReadiness(roomId: string): Promise<AuctionReadiness> {
+  const { data, error } = await client().rpc('get_auction_readiness', { p_room_id: roomId })
   if (error) throw error
+  if (typeof data !== 'object' || data === null || !Array.isArray(data.participants)) {
+    throw new Error('The database returned invalid auction readiness data.')
+  }
+  return data as AuctionReadiness
+}
+
+export async function setAuctionReady(roomId: string, isReady: boolean): Promise<void> {
+  const { error } = await client().rpc('set_auction_ready', { p_room_id: roomId, p_is_ready: isReady })
+  if (error) throw error
+}
+
+export async function beginReadyAuction(roomId: string): Promise<boolean> {
+  const { data, error } = await client().rpc('begin_ready_auction', { p_room_id: roomId })
+  if (error) throw error
+  if (typeof data !== 'boolean') throw new Error('The database returned an invalid auction start result.')
+  return data
+}
+
+export async function advanceAuctionAutomatically(roomId: string): Promise<boolean> {
+  const { data, error } = await client().rpc('advance_auction_automatically', { p_room_id: roomId })
+  if (error) throw error
+  if (typeof data !== 'boolean') throw new Error('The database returned an invalid auction advancement result.')
+  return data
 }
 
 export async function getQueuedAuctionPlayerCount(roomId: string) {
@@ -349,7 +373,7 @@ export async function placeAuctionBid(
   }
 }
 
-export async function controlAuction(roomId: string, action: 'pause' | 'resume' | 'next' | 'unsold_round' | 'mark_unsold' | 'end') {
+export async function controlAuction(roomId: string, action: 'pause' | 'resume' | 'mark_unsold') {
   const { error } = await client().rpc('control_auction', { p_room_id: roomId, p_action: action })
   if (error) throw error
 }
