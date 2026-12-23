@@ -2963,15 +2963,27 @@
 }
 
 .live-auction-main > .auction-live-panel:first-child .auction-reauction-notice {
-  gap: 6px;
-  padding: 4px 6px;
-  font-size: 9px;
-  line-height: 1.2;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-color: #9acbaa;
+  background: #f0faf2;
+  color: #294b34;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .live-auction-main > .auction-live-panel:first-child .auction-reauction-notice > strong {
-  padding: 2px 4px;
-  font-size: 8px;
+  padding: 4px 7px;
+  background: #d7f3dc;
+  color: #075c2b;
+  font-size: 10px;
+}
+
+.live-auction-main > .auction-live-panel:first-child .auction-reauction-notice > span {
+  min-width: 0;
+  color: #294b34;
 }
 
 .live-auction-main > .auction-live-panel:first-child .auction-starting-bid .auction-original-price {
@@ -3012,7 +3024,8 @@
 
   .auction-reauction-notice {
     align-items: flex-start;
-    font-size: 10px;
+    padding: 8px 9px;
+    font-size: 11px;
   }
 }
 
