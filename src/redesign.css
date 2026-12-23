@@ -2611,7 +2611,7 @@ textarea:focus-visible {
 .trading-page.trading-embedded {
   width: 100%;
   max-width: none;
-  padding-bottom: 0;
+  padding-bottom: max(88px, env(safe-area-inset-bottom));
 }
 
 .trading-embedded .trading-overview,
@@ -2632,6 +2632,133 @@ textarea:focus-visible {
 .trading-embedded .trading-overview p,
 .trading-embedded .trading-muted {
   color: #52617a;
+}
+
+.app-shell .trading-embedded .trading-status.is-open {
+  color: #087c34;
+}
+
+.app-shell .trading-embedded .trading-status.is-open i {
+  background: #087c34;
+  box-shadow: 0 0 8px #087c3440;
+}
+
+.app-shell .trading-embedded .trading-section-heading {
+  flex-wrap: wrap;
+}
+
+.app-shell .trading-embedded .trading-section-heading > .button {
+  max-width: 100%;
+}
+
+.app-shell .trading-embedded .trading-player-grid,
+.app-shell .trading-embedded .trading-tabs,
+.app-shell .trading-embedded .trading-host-controls {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-shell .trading-embedded .trading-page,
+.app-shell .trading-embedded .trading-section,
+.app-shell .trading-embedded .trading-player-grid,
+.app-shell .trading-embedded .trading-player-card {
+  box-sizing: border-box;
+}
+
+.app-shell .trading-embedded .trading-section {
+  overflow: hidden;
+}
+
+.app-shell .trading-embedded .trading-search {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.app-shell .trading-embedded .trading-player-grid {
+  overflow: hidden;
+}
+
+.app-shell .trading-embedded .trading-modal {
+  border-color: #dce8df;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 24px 70px #10241b40;
+  color-scheme: light;
+}
+
+.app-shell .trading-embedded .trading-modal > header {
+  border-color: #e5ece7;
+  background: #f8fbf8;
+}
+
+.app-shell .trading-embedded .trading-modal h2 {
+  color: #17233c;
+}
+
+.app-shell .trading-embedded .trading-close {
+  border-color: #dce4ec;
+  color: #52617a;
+  background: #fff;
+}
+
+.app-shell .trading-embedded .trading-draft-teams label,
+.app-shell .trading-embedded .trading-draft-cash label,
+.app-shell .trading-embedded .trading-draft-message {
+  color: #40516b;
+}
+
+.app-shell .trading-embedded .trading-modal select,
+.app-shell .trading-embedded .trading-modal input,
+.app-shell .trading-embedded .trading-modal textarea {
+  border-color: #cbd9ce;
+  color: #24334e;
+  background: #fff;
+  color-scheme: light;
+}
+
+.app-shell .trading-embedded .trading-modal select option {
+  color: #24334e;
+  background: #fff;
+}
+
+.app-shell .trading-embedded .trading-player-picker {
+  border-color: #dce4ec;
+  background: #fbfcfd;
+}
+
+.app-shell .trading-embedded .trading-player-picker legend,
+.app-shell .trading-embedded .trading-player-picker label {
+  color: #34425e;
+}
+
+.app-shell .trading-embedded .trading-player-picker input {
+  accent-color: #087c34;
+}
+
+.app-shell .trading-embedded .trading-player-picker legend small,
+.app-shell .trading-embedded .trading-player-picker label small {
+  color: #64748b;
+}
+
+.app-shell .trading-embedded .trading-draft-summary {
+  color: #075c2b;
+  background: #eff9f1;
+}
+
+.app-shell .trading-embedded .trading-confirm-intro,
+.app-shell .trading-embedded .trading-confirm-exchange,
+.app-shell .trading-embedded .trading-budget-preview {
+  color: #40516b;
+}
+
+.app-shell .trading-embedded .trading-confirm-exchange {
+  border-color: #dce4ec;
+  background: #f8fafc;
+}
+
+.app-shell .trading-embedded .trading-budget-preview {
+  background: #f3f7f4;
 }
 
 .xi-embedded,

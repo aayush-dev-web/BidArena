@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Circle, Radio, Settings2, Timer, UsersRound } from 'lucide-react'
 import { Alert, Button } from '../components/UI'
+import { PageLoading } from '../components/Layout'
 import { useAuth } from '../context/AuthContext'
 import { readableError } from '../lib/utils'
 import { supabase } from '../lib/supabase'
 import { getAuctionRoomStatus, getRoomDetails } from '../services/data'
-import { beginReadyAuction, getAuctionReadiness, getQueuedAuctionPlayerCount, setAuctionReady } from '../services/auction'
+import { beginReadyAuction, getAuctionLiveState, getAuctionReadiness, getQueuedAuctionPlayerCount, setAuctionReady } from '../services/auction'
 import type { AuctionRoom } from '../types'
 import type { AuctionReadiness } from '../types/auction'
 import RoomLobby from './RoomLobby'
@@ -17,20 +18,30 @@ export default function RoomLobbyRoute() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [room, setRoom] = useState<AuctionRoom | null>(null)
+  const [auctionStarted, setAuctionStarted] = useState(false)
   const [error, setError] = useState('')
   const roomRefreshTimer = useRef<number | null>(null)
 
   const refreshRoom = useCallback(() => {
-    void getAuctionRoomStatus(id).then(status => {
+    void Promise.all([getAuctionRoomStatus(id), getAuctionLiveState(id)]).then(([status, state]) => {
       setRoom(current => current && current.status !== status ? { ...current, status } : current)
+      setAuctionStarted(Boolean(state && (
+        state.status !== 'waiting'
+        || !['waiting', 'start_countdown'].includes(state.auction_phase)
+      )))
       setError('')
     }).catch(reason => setError(readableError(reason)))
   }, [id])
 
   useEffect(() => {
     let active = true
-    void getRoomDetails(id).then(({ room: value }) => {
-      if (active) setRoom(value)
+    void Promise.all([getRoomDetails(id), getAuctionLiveState(id)]).then(([details, state]) => {
+      if (!active) return
+      setRoom(details.room)
+      setAuctionStarted(Boolean(state && (
+        state.status !== 'waiting'
+        || !['waiting', 'start_countdown'].includes(state.auction_phase)
+      )))
     }).catch(reason => {
       if (active) setError(readableError(reason))
     })
@@ -38,10 +49,10 @@ export default function RoomLobbyRoute() {
   }, [id])
 
   useEffect(() => {
-    if (room?.status === 'live') {
+    if (room?.status === 'live' || auctionStarted) {
       navigate(`/rooms/${id}/auction`, { replace: true })
     }
-  }, [id, navigate, room?.status])
+  }, [auctionStarted, id, navigate, room?.status])
 
   useEffect(() => {
     if (!id || room?.status !== 'waiting') return
@@ -54,6 +65,7 @@ export default function RoomLobbyRoute() {
     }
     const channel = supabase?.channel(`room-route-${id}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'auction_rooms', filter: `id=eq.${id}` }, scheduleRefresh)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'auction_state', filter: `room_id=eq.${id}` }, scheduleRefresh)
       .subscribe()
     const interval = window.setInterval(refreshRoom, 15000)
     window.addEventListener('focus', refreshRoom)
@@ -68,21 +80,22 @@ export default function RoomLobbyRoute() {
       }
       if (channel) void supabase?.removeChannel(channel)
     }
-  }, [id, refreshRoom, room?.status])
+  }, [id, refreshRoom, room?.status, auctionStarted])
 
   const isHost = room?.host_id === user?.id
-  const target = room?.status === 'waiting' && isHost
+  const target = room?.status === 'waiting' && !auctionStarted && isHost
     ? `/rooms/${id}/auction-setup`
     : room?.status === 'completed'
       ? `/rooms/${id}/auction`
       : `/rooms/${id}/auction`
-  const label = room?.status === 'waiting' && isHost
+  const label = room?.status === 'waiting' && !auctionStarted && isHost
     ? 'Manage auction player pool'
     : room?.status === 'live'
       ? 'Open live auction'
       : room?.status === 'completed'
         ? 'Review completed auction'
         : ''
+  if (auctionStarted) return <PageLoading label="Opening the current auction phase..." />
   return <div className="room-lobby-route">
     <div className="room-lobby-toolbar">
       <Link className="room-dashboard-back button button-secondary" to="/dashboard"><ArrowLeft size={16} />Back to dashboard</Link>
@@ -91,7 +104,7 @@ export default function RoomLobbyRoute() {
       </Link>}
     </div>
     {error && <div className="room-auction-entry-error"><Alert>{error}</Alert></div>}
-    {room?.status === 'waiting' && <AuctionReadyPanel roomId={id} />}
+    {room?.status === 'waiting' && !auctionStarted && <AuctionReadyPanel roomId={id} />}
     <RoomLobby />
   </div>
 }
