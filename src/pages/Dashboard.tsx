@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, DoorOpen, Medal, Plus, Shield, Trophy, Zap } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, DoorOpen, Medal, Shield, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Alert } from '../components/UI'
 import { Avatar, PageLoading } from '../components/Layout'
 import { WeeklyLeaderboardList } from '../components/WeeklyLeaderboardList'
-import { getVisibleAuctionRooms, readableError } from '../lib/utils'
+import { readableError } from '../lib/utils'
 import { getDashboardData } from '../services/data'
 import { getWeeklyAuctionLeaderboard, type WeeklyAuctionLeaderboard } from '../services/weeklyAuctionLeaderboard'
 import type { AuctionRoom, Team } from '../types'
@@ -43,14 +43,11 @@ export default function Dashboard() {
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] || user?.email?.split('@')[0] || 'Player'
   const liveRooms = rooms.filter(room => room.status === 'live').length
   const waitingRooms = rooms.filter(room => room.status === 'waiting').length
-  const recentRooms = getVisibleAuctionRooms(rooms)
-
   if (loading) return <PageLoading />
 
   return (
     <div className="page-stack dashboard-page dashboard-home">
       <section className="welcome-panel dashboard-hero">
-        {profile?.hero_image_url && <img className="dashboard-hero-photo" src={profile.hero_image_url} alt="" aria-hidden="true" />}
         <div className="welcome-copy">
           <span className="eyebrow">WELCOME BACK,</span>
           <h1>{firstName}</h1>
@@ -129,35 +126,6 @@ export default function Dashboard() {
           : !leaderboardError && <p className="home-weekly-note">No points have been awarded this week yet. Submit a Playing XI after a completed auction to earn points.</p>}
       </section>
 
-      <section className="home-recent-section">
-        <div className="home-section-heading">
-          <div><span className="eyebrow">BACK IN THE ARENA</span><h2>Recent auctions</h2></div>
-          <Link className="home-view-all" to="/auctions">View all <ArrowRight size={14} /></Link>
-        </div>
-        {recentRooms.length
-          ? <div className="home-recent-list">{recentRooms.map(room => <RecentRoom key={room.id} room={room} />)}</div>
-          : <div className="home-first-room">
-            <span className="home-first-room-icon"><Trophy size={21} /></span>
-            <div><strong>Your first auction is waiting</strong><p>Create a room for your group or join one with an invite code.</p></div>
-            <div className="home-first-room-actions">
-              <Link className="button button-primary button-small" to="/rooms/create"><Plus size={14} />Create room</Link>
-              <Link className="button button-secondary button-small" to="/rooms/join">Join room</Link>
-            </div>
-          </div>}
-      </section>
-
     </div>
-  )
-}
-
-function RecentRoom({ room }: { room: AuctionRoom }) {
-  const status = { waiting: 'Waiting', live: 'Live', completed: 'Completed' }[room.status]
-  return (
-    <Link className="home-recent-room" to={room.status === 'live' ? `/rooms/${room.id}/auction` : `/rooms/${room.id}`}>
-      <span className="home-recent-icon"><Trophy size={17} /></span>
-      <span className="home-recent-info"><strong>{room.room_name}</strong><small>{room.match_format} · {new Date(room.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>
-      <span className={`status-pill status-${room.status}`}><i />{status}</span>
-      <ArrowUpRight className="home-recent-arrow" size={16} />
-    </Link>
   )
 }

@@ -2779,6 +2779,40 @@ body,
   outline-color: #087c34;
 }
 
+.dashboard-home {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dashboard-home > .home-weekly-leaderboard {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+
+.dashboard-home:has(> .alert) > .home-weekly-leaderboard {
+  grid-row: auto;
+}
+
+.dashboard-home .dashboard-hero {
+  border-color: #a9dfba;
+  color: #17233c;
+  background:
+    linear-gradient(90deg, #ffffffc7 0%, #ffffff82 48%, #ffffff20 100%),
+    url('/images/home-stadium-bg.png') center 55% / cover no-repeat;
+  box-shadow: 0 8px 26px #173a220d;
+}
+
+.dashboard-home .dashboard-hero .eyebrow {
+  color: #087c34;
+}
+
+.dashboard-home .dashboard-hero h1 {
+  color: #17233c;
+}
+
+.dashboard-home .dashboard-hero p {
+  color: #34425e;
+}
+
 .app-shell > .desktop-sidebar {
   display: flex;
   width: 100%;
