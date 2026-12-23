@@ -1082,10 +1082,10 @@ export default function LiveAuction() {
           participants={participants}
           teams={teams}
         />}
-        <details className="panel auction-side-panel auction-disclosure live-auction-teams" open={teamPanelOpen} onToggle={event => setTeamPanelOpen(event.currentTarget.open)}>
+        {!isPostAuctionPhase && <details className="panel auction-side-panel auction-disclosure live-auction-teams" open={teamPanelOpen} onToggle={event => setTeamPanelOpen(event.currentTarget.open)}>
           <summary><UsersRound size={15} /> Teams & budgets ({snapshot?.budgets.length ?? teams.length})</summary>
           <ul className="auction-team-list">{snapshot?.budgets.map(budget => <TeamBudget key={budget.team_id} budget={budget} purchases={purchasesByTeam.get(budget.team_id) ?? []} maxSquadSize={room.max_squad_size} isOwn={budget.team_id === myTeam?.id} />)}</ul>
-        </details>
+        </details>}
       </div>
     </div>
   )

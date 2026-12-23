@@ -2797,6 +2797,587 @@ textarea:focus-visible {
   justify-self: start;
 }
 
+.app-shell .xi-page {
+  color: #24334e;
+}
+
+.app-shell .xi-heading {
+  padding: 18px 20px;
+  border: 1px solid #dcebe0;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #fff 58%, #eff9f1);
+  box-shadow: 0 5px 18px #173a2209;
+}
+
+.app-shell .xi-heading h1 span {
+  color: #087c34;
+}
+
+.app-shell .xi-team-summary,
+.app-shell .xi-selection,
+.app-shell .xi-ai-judgment,
+.app-shell .xi-empty {
+  border-color: #dcebe0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 18px #173a2209;
+}
+
+.app-shell .xi-team-summary {
+  gap: 14px 24px;
+  padding: 18px;
+}
+
+.app-shell .xi-summary-metrics {
+  gap: 10px;
+}
+
+.app-shell .xi-summary-metrics > span {
+  min-width: 90px;
+  padding: 9px 12px;
+  border: 1px solid #e3ece5;
+  border-radius: 10px;
+  background: #f8fbf8;
+}
+
+.app-shell .xi-summary-metrics strong {
+  font-size: 17px;
+}
+
+.app-shell .xi-selection {
+  padding: 18px;
+}
+
+.app-shell .xi-section-heading h2 {
+  font-size: 20px;
+}
+
+.app-shell .xi-state {
+  border: 1px solid #e2e8f0;
+  color: #52617a;
+  background: #f8fafc;
+}
+
+.app-shell .xi-state.is-submitted {
+  border-color: #bde3c5;
+  color: #075c2b;
+  background: #eff9f1;
+}
+
+.app-shell .xi-progress {
+  height: 9px;
+  border: 1px solid #e2e8f0;
+  background: #edf2f7;
+}
+
+.app-shell .xi-progress > span {
+  background: linear-gradient(90deg, #087c34, #81c784);
+}
+
+.app-shell .xi-progress small {
+  color: #52617a;
+  font-weight: 650;
+}
+
+.app-shell .xi-subheading strong {
+  font-size: 14px;
+}
+
+.app-shell .xi-roster-panel,
+.app-shell .xi-lineup-panel {
+  padding: 14px;
+  border: 1px solid #e3ece5;
+  border-radius: 13px;
+  background: #fbfdfb;
+}
+
+.app-shell .xi-player-tools input,
+.app-shell .xi-player-tools select,
+.app-shell .xi-team-summary select,
+.app-shell .xi-lineup-controls select {
+  border-color: #ccd9d0;
+  border-radius: 9px;
+  color: #24334e;
+  background: #fff;
+  color-scheme: light;
+}
+
+.app-shell .xi-player-tools input::placeholder {
+  color: #7b8797;
+}
+
+.app-shell .xi-squad-player {
+  border-color: #dce5ee;
+  border-radius: 11px;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 2px 7px #172b4508;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+
+.app-shell .xi-squad-player:hover:not(:disabled) {
+  border-color: #87c99a;
+  background: #f6fbf7;
+  box-shadow: 0 4px 12px #087c3412;
+}
+
+.app-shell .xi-squad-player.is-selected {
+  border-color: #49a866;
+  background: #eff9f1;
+  box-shadow: inset 0 0 0 1px #49a86620;
+}
+
+.app-shell .xi-squad-player:disabled:not(.is-selected) {
+  opacity: .58;
+  background: #f1f3f5;
+}
+
+.app-shell .xi-player-copy strong {
+  color: #17233c;
+  font-size: 12px;
+}
+
+.app-shell .xi-player-copy small {
+  color: #52617a;
+  line-height: 1.4;
+}
+
+.app-shell .xi-photo {
+  border-radius: 9px;
+  color: #087c34;
+  background: #eaf5ed;
+}
+
+.app-shell .xi-checkmark {
+  border-color: #cbd9ce;
+  color: #087c34;
+  background: #fff;
+}
+
+.app-shell .xi-squad-player.is-selected .xi-checkmark {
+  border-color: #087c34;
+  color: #fff;
+  background: #087c34;
+}
+
+.app-shell .xi-lineup-player {
+  border-color: #dce5ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.app-shell .xi-position {
+  color: #075c2b;
+  background: #eaf6ed;
+}
+
+.app-shell .xi-lineup-copy strong {
+  color: #17233c;
+}
+
+.app-shell .xi-lineup-copy small {
+  color: #52617a;
+}
+
+.app-shell .xi-player-badges b {
+  color: #075c2b;
+}
+
+.app-shell .xi-order-actions button {
+  color: #40516b;
+  background: #f1f5f2;
+}
+
+.app-shell .xi-order-actions button:hover:not(:disabled) {
+  color: #075c2b;
+  background: #e4f5e8;
+}
+
+.app-shell .xi-formation-empty,
+.app-shell .xi-no-players {
+  border-color: #cbd9ce;
+  color: #52617a;
+  background: #f8fbf8;
+}
+
+.app-shell .xi-submit-guidance {
+  color: #93620f;
+}
+
+.app-shell .xi-submit-guidance span.is-ready {
+  color: #087c34;
+}
+
+.app-shell .xi-submit-blockers,
+.app-shell .xi-guidance {
+  border-color: #f0d7a4;
+  color: #7a5415;
+  background: #fff9eb;
+}
+
+.app-shell .xi-submit-blockers {
+  padding-left: 30px;
+}
+
+.app-shell .xi-submit-blockers li {
+  color: #7a5415;
+}
+
+.app-shell .xi-helper {
+  color: #52617a;
+}
+
+.app-shell .xi-ai-judgment {
+  border-color: #c9e6d0;
+  background: linear-gradient(135deg, #fff, #f3faf5);
+}
+
+.app-shell .xi-ai-judgment-heading h2,
+.app-shell .xi-ai-ranking strong {
+  color: #17233c;
+}
+
+.app-shell .xi-ai-verdict,
+.app-shell .xi-ai-waiting,
+.app-shell .xi-ai-ranking span,
+.app-shell .xi-ai-disclaimer {
+  color: #52617a;
+}
+
+.app-shell .xi-ai-ranking li {
+  border-color: #e0e9e2;
+  background: #fff;
+}
+
+.app-shell .xi-ai-ranking li.is-winner {
+  border-color: #91c99e;
+  background: #eff9f1;
+}
+
+.app-shell .analysis-page {
+  min-width: 0;
+  color: #24334e;
+}
+
+.app-shell .analysis-heading {
+  align-items: center;
+  padding: 18px 20px;
+  border: 1px solid #dcebe0;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #fff 58%, #eff9f1);
+  box-shadow: 0 5px 18px #173a2209;
+}
+
+.app-shell .analysis-heading h1 span,
+.app-shell .analysis-rank-number,
+.app-shell .analysis-score-main strong,
+.app-shell .analysis-score strong,
+.app-shell .analysis-category header > span,
+.app-shell .analysis-comparison-row b {
+  color: #087c34;
+}
+
+.app-shell .analysis-heading p,
+.app-shell .analysis-section-heading p {
+  color: #52617a;
+  line-height: 1.55;
+}
+
+.app-shell .analysis-leaderboard,
+.app-shell .analysis-comparison,
+.app-shell .analysis-report {
+  min-width: 0;
+  padding: 17px;
+  border-color: #dcebe0;
+  border-radius: 16px;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 5px 18px #173a2209;
+}
+
+.app-shell .analysis-section-heading h2 {
+  color: #17233c;
+  line-height: 1.3;
+}
+
+.app-shell .analysis-section-heading h2 svg,
+.app-shell .analysis-section-heading > svg,
+.app-shell .analysis-empty svg {
+  flex: 0 0 auto;
+  color: #087c34;
+}
+
+.app-shell .analysis-controls label {
+  color: #40516b;
+}
+
+.app-shell .analysis-controls select {
+  border-color: #cbd9ce;
+  color: #24334e;
+  background: #fff;
+  color-scheme: light;
+}
+
+.app-shell .analysis-rank-card {
+  border-color: #dce5ee;
+  border-radius: 11px;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 2px 7px #172b4508;
+}
+
+.app-shell .analysis-rank-card:hover,
+.app-shell .analysis-rank-card.is-active {
+  border-color: #8bc99a;
+  background: #eff9f1;
+}
+
+.app-shell .analysis-team-logo {
+  color: #087c34;
+  background: #eaf5ed;
+}
+
+.app-shell .analysis-rank-name strong,
+.app-shell .analysis-rank-name small,
+.app-shell .analysis-rank-secondary small,
+.app-shell .analysis-score-main small {
+  color: #40516b;
+}
+
+.app-shell .analysis-rank-secondary {
+  gap: 5px;
+}
+
+.app-shell .analysis-rank-secondary small {
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #f1f6f2;
+}
+
+.app-shell .analysis-empty {
+  border: 1px dashed #cbd9ce;
+  border-radius: 12px;
+  color: #52617a;
+  background: #f8fbf8;
+}
+
+.app-shell .analysis-empty strong {
+  color: #17233c;
+}
+
+.app-shell .analysis-empty p {
+  color: #52617a;
+  line-height: 1.5;
+}
+
+.app-shell .analysis-comparison-category,
+.app-shell .analysis-score,
+.app-shell .analysis-category,
+.app-shell .analysis-insight,
+.app-shell .analysis-methodology {
+  border-color: #dfe9e1;
+  border-radius: 11px;
+  color: #24334e;
+  background: #f8fbf8;
+}
+
+.app-shell .analysis-comparison-category > strong,
+.app-shell .analysis-category header strong,
+.app-shell .analysis-insight > strong,
+.app-shell .analysis-methodology summary,
+.app-shell .analysis-methodology h3 {
+  color: #17233c;
+}
+
+.app-shell .analysis-comparison-row > span,
+.app-shell .analysis-category p,
+.app-shell .analysis-insight ul,
+.app-shell .analysis-insight p,
+.app-shell .analysis-methodology,
+.app-shell .analysis-methodology p,
+.app-shell .analysis-methodology ul {
+  color: #40516b;
+  line-height: 1.55;
+}
+
+.app-shell .analysis-comparison-row .analysis-bar,
+.app-shell .analysis-bar {
+  background: #e2eae4;
+}
+
+.app-shell .analysis-comparison-row .analysis-bar i,
+.app-shell .analysis-bar i {
+  background: linear-gradient(90deg, #208844, #83c98e);
+}
+
+.app-shell .analysis-score {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+}
+
+.app-shell .analysis-score small {
+  color: #52617a;
+  font-weight: 650;
+}
+
+.app-shell .analysis-score strong {
+  font-size: 22px;
+}
+
+.app-shell .analysis-score > span,
+.app-shell .analysis-category header > span small,
+.app-shell .analysis-weight {
+  color: #64748b;
+}
+
+.app-shell .analysis-report-overview {
+  border-left-color: #62ae73;
+  border-radius: 0 11px 11px 0;
+  color: #24334e;
+  background: #eff9f1;
+}
+
+.app-shell .analysis-report-overview strong {
+  color: #075c2b;
+  font-size: 13px;
+}
+
+.app-shell .analysis-report-overview p {
+  color: #34425e;
+  line-height: 1.6;
+}
+
+.app-shell .analysis-report-overview small {
+  color: #795a20;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.app-shell .analysis-contributors span {
+  color: #34425e;
+  background: #eaf3ec;
+}
+
+.app-shell .analysis-contributors b {
+  color: #075c2b;
+}
+
+.app-shell .analysis-methodology a {
+  color: #087c34;
+}
+
+.app-shell .analysis-methodology > div span {
+  background: #eaf3ec;
+}
+
+@media (max-width: 760px) {
+  .app-shell .xi-squad-list {
+    max-height: min(52dvh, 460px);
+  }
+
+  .app-shell .analysis-page .analysis-section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .app-shell .analysis-page .analysis-report .analysis-section-heading > div {
+    min-width: 0;
+  }
+
+  .app-shell .analysis-page .analysis-section-heading > .button {
+    width: 100%;
+    min-width: 0;
+    flex: 0 1 auto;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .app-shell .analysis-report-overview,
+  .app-shell .analysis-category,
+  .app-shell .analysis-insight,
+  .app-shell .analysis-methodology {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-shell .xi-heading,
+  .app-shell .xi-team-summary,
+  .app-shell .xi-selection {
+    padding: 14px;
+    border-radius: 13px;
+  }
+
+  .app-shell .xi-summary-metrics > span {
+    min-width: 0;
+    flex: 1;
+    padding: 8px;
+  }
+
+  .app-shell .xi-summary-metrics strong {
+    font-size: 15px;
+  }
+
+  .app-shell .xi-roster-panel,
+  .app-shell .xi-lineup-panel {
+    padding: 11px;
+  }
+
+  .app-shell .xi-squad-player {
+    grid-template-columns: 52px minmax(0, 1fr) 28px;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .app-shell .xi-photo {
+    width: 52px;
+    height: 58px;
+  }
+
+  .app-shell .xi-squad-list {
+    max-height: min(50dvh, 420px);
+  }
+
+  .app-shell .xi-lineup-player {
+    grid-template-columns: 27px minmax(0, 1fr) auto 48px;
+  }
+
+  .app-shell .analysis-heading,
+  .app-shell .analysis-leaderboard,
+  .app-shell .analysis-comparison,
+  .app-shell .analysis-report {
+    padding: 14px;
+    border-radius: 13px;
+  }
+
+  .app-shell .analysis-report .analysis-section-heading {
+    gap: 10px;
+  }
+
+  .app-shell .analysis-score {
+    padding: 9px;
+  }
+
+  .app-shell .analysis-score strong {
+    font-size: 19px;
+  }
+
+  .app-shell .analysis-rank-card {
+    grid-template-columns: 26px 34px minmax(0, 1fr) 48px;
+    gap: 6px;
+    padding: 9px 7px;
+  }
+
+  .app-shell .analysis-rank-secondary {
+    grid-column: 3 / -1;
+    justify-content: flex-start;
+  }
+
+  .app-shell .analysis-rank-secondary small {
+    font-size: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
