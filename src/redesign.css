@@ -2406,9 +2406,13 @@ body,
   background-color: #f3faf5;
 }
 
+#root {
+  background-color: transparent;
+}
+
 body {
   background-image:
-    linear-gradient(#f3faf580, #f3faf580),
+    linear-gradient(#f3faf52e, #f3faf52e),
     url('/images/home-stadium-bg.png');
   background-position: center, center;
   background-size: cover;
@@ -2417,7 +2421,7 @@ body {
 
 .app-shell {
   color: #24334e;
-  background: linear-gradient(180deg, #f4faf5d9 0%, #f1f8f2e6 100%);
+  background: linear-gradient(180deg, #f4faf5b8 0%, #f1f8f2c9 100%);
 }
 
 .app-shell h1,
@@ -2936,13 +2940,16 @@ body {
 @media (max-width: 760px) {
   .app-shell > .desktop-sidebar > .sidebar-links {
     justify-content: center;
-    gap: clamp(3px, 1vw, 5px);
+    gap: 3px;
+    margin: 0 4px;
+    overflow: visible;
   }
 
   .app-shell > .desktop-sidebar > .sidebar-links a,
   .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled {
-    min-width: clamp(26px, 8.5vw, 34px);
+    min-width: 30px;
     min-height: 34px;
+    flex: 1 1 0;
     padding: 0 2px;
   }
 
@@ -2964,5 +2971,62 @@ body {
   .app-shell > .desktop-sidebar .profile-trigger .avatar {
     width: 29px;
     height: 29px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-brand {
+    width: 78px;
+    flex: 0 0 78px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-brand img {
+    width: 78px;
+  }
+}
+
+.app-shell :is(.dashboard-hero-photo-preview, .team-profile-preview) {
+  border-color: #b9ddc2;
+  color: #087c34;
+  background: #eaf8ed;
+}
+
+@media (max-width: 360px) {
+  .app-shell > .desktop-sidebar {
+    gap: 4px;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-brand,
+  .app-shell > .desktop-sidebar > .sidebar-brand img {
+    width: 66px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-brand {
+    flex-basis: 66px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links {
+    gap: 0;
+    margin: 0 2px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a,
+  .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled {
+    min-width: 25px;
+    padding: 0;
+  }
+
+  .app-shell > .desktop-sidebar > .topbar-actions {
+    gap: 2px;
+  }
+
+  .app-shell > .desktop-sidebar .icon-button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .app-shell > .desktop-sidebar .profile-trigger .avatar {
+    width: 26px;
+    height: 26px;
   }
 }
