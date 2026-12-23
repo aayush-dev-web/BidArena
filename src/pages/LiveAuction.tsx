@@ -897,7 +897,7 @@ export default function LiveAuction() {
       {!connected && snapshot && <Alert tone="info">Live updates are reconnecting. Auction data refreshes automatically while reconnecting; bids are still checked by the server.</Alert>}
       {isSpectator && <div className="auction-spectator-banner" role="status"><Eye size={17} /><span><strong>Spectator view</strong><small>You can follow the live auction, but only teams created before the auction started can bid.</small></span></div>}
       <div className="live-auction-grid">
-        <main className="live-auction-main">
+        <main className={`live-auction-main${isPostAuctionPhase ? ' is-trading-phase' : ''}`}>
           {isPostAuctionPhase
             ? <Trades roomId={id} embedded />
             : <>

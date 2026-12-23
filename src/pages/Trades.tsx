@@ -168,7 +168,18 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
   }, [selectedTrade])
 
   const ownTeamIds = useMemo(() => roomData?.authorizedTeamIds ?? [], [roomData?.authorizedTeamIds])
-  const myTeam = roomData?.teams.find(team => ownTeamIds.includes(team.id))
+  const teamPlayerCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const purchase of roomData?.purchases ?? []) {
+      counts.set(purchase.team_id, (counts.get(purchase.team_id) ?? 0) + 1)
+    }
+    return counts
+  }, [roomData?.purchases])
+  const eligibleTradingTeams = useMemo(
+    () => roomData?.teams.filter(team => (teamPlayerCounts.get(team.id) ?? 0) >= 11) ?? [],
+    [roomData?.teams, teamPlayerCounts],
+  )
+  const myTeam = eligibleTradingTeams.find(team => ownTeamIds.includes(team.id))
   const activeWindow = roomData?.windows.find(window => window.status === 'open' && currentTime > 0 && Date.parse(window.closes_at) > currentTime)
   const hasOpenTradingWindow = roomData?.windows.some(window => window.status === 'open') ?? false
   const pendingOffers = roomData?.proposals.filter(offer => offer.status === 'pending') ?? []
@@ -424,6 +435,7 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
         {tab === 'available' && <section className="panel trading-section">
           <div className="trading-section-heading"><div><span className="eyebrow">YOUR PLAYERS</span><h2>Available squad</h2></div>
             <button className="button button-primary button-small" disabled={!activeWindow || !roomData.auctionComplete || !myTeam} onClick={openNewDraft}><ArrowLeftRight size={14} />Propose trade</button></div>
+          {!myTeam && ownTeamIds.length > 0 && <small className="trading-muted">Your team must have at least 11 players before it can trade.</small>}
           <label className="trading-search"><Search size={15} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, country, role..." /></label>
           {visiblePurchases.length ? <div className="trading-player-grid">{visiblePurchases.map(purchase => <PlayerCard key={purchase.id} purchase={purchase} format={roomData.room.match_format} team={roomData.teams.find(team => team.id === purchase.team_id)?.team_name ?? 'Team'} reserved={roomData.proposals.some(offer => offer.status === 'pending' && offer.trade_players.some(player => player.player_id === purchase.player_id))} />)}</div>
             : <div className="trading-empty-inline"><Users size={19} /><p>{myTeam ? 'Your auction squad is empty in this room.' : 'You do not manage a team in this room.'}</p></div>}
@@ -477,6 +489,7 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
 
     {draftOpen && roomData && <TradeDraft
       roomData={roomData}
+      eligibleTeams={eligibleTradingTeams}
       authorizedTeamIds={ownTeamIds}
       countering={countering}
       windowOpen={Boolean(activeWindow)}
@@ -581,8 +594,9 @@ function ExchangeSide({ title, players, cash }: { title: string; players: TradeP
   </div>
 }
 
-function TradeDraft({ roomData, authorizedTeamIds, countering, windowOpen, senderTeamId, receiverTeamId, senderPlayerIds, receiverPlayerIds, cashFromSender, cashFromReceiver, message, saving, onSenderTeam, onReceiverTeam, onSenderPlayers, onReceiverPlayers, onCashSender, onCashReceiver, onMessage, onClose, onSubmit }: {
+function TradeDraft({ roomData, eligibleTeams, authorizedTeamIds, countering, windowOpen, senderTeamId, receiverTeamId, senderPlayerIds, receiverPlayerIds, cashFromSender, cashFromReceiver, message, saving, onSenderTeam, onReceiverTeam, onSenderPlayers, onReceiverPlayers, onCashSender, onCashReceiver, onMessage, onClose, onSubmit }: {
   roomData: TradingRoomData
+  eligibleTeams: TradingRoomData['teams']
   authorizedTeamIds: string[]
   countering: TradeProposal | null
   windowOpen: boolean
@@ -604,9 +618,10 @@ function TradeDraft({ roomData, authorizedTeamIds, countering, windowOpen, sende
   onClose: () => void
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void
 }) {
-  const senderTeam = roomData.teams.find(team => team.id === senderTeamId)
-  const receiverTeam = roomData.teams.find(team => team.id === receiverTeamId)
-  const myTeams = roomData.teams.filter(team => authorizedTeamIds.includes(team.id))
+  const senderTeam = eligibleTeams.find(team => team.id === senderTeamId)
+  const receiverTeam = eligibleTeams.find(team => team.id === receiverTeamId)
+  const myTeams = eligibleTeams.filter(team => authorizedTeamIds.includes(team.id))
+  const otherTeams = eligibleTeams.filter(team => !authorizedTeamIds.includes(team.id))
   const senderPlayers = roomData.purchases.filter(purchase => purchase.team_id === senderTeamId)
   const receiverPlayers = roomData.purchases.filter(purchase => purchase.team_id === receiverTeamId)
   const setSelected = (current: string[], id: string, setter: (value: string[]) => void) => setter(current.includes(id) ? current.filter(item => item !== id) : [...current, id])
@@ -616,8 +631,9 @@ function TradeDraft({ roomData, authorizedTeamIds, countering, windowOpen, sende
       <form onSubmit={onSubmit}>
         <div className="trading-draft-teams">
           <label><span>Your team</span><select value={senderTeamId} disabled={Boolean(countering)} onChange={event => onSenderTeam(event.target.value)}>{myTeams.map(team => <option key={team.id} value={team.id}>{team.team_name}</option>)}</select></label>
-          <label><span>Trade with</span><select value={receiverTeamId} disabled={Boolean(countering)} onChange={event => { onReceiverTeam(event.target.value); onReceiverPlayers([]) }}><option value="">Choose team…</option>{roomData.teams.filter(team => !authorizedTeamIds.includes(team.id)).map(team => <option value={team.id} key={team.id}>{team.team_name}</option>)}</select></label>
+          <label><span>Trade with</span><select value={receiverTeamId} disabled={Boolean(countering)} onChange={event => { onReceiverTeam(event.target.value); onReceiverPlayers([]) }}><option value="">Choose team…</option>{otherTeams.map(team => <option value={team.id} key={team.id}>{team.team_name}</option>)}</select></label>
         </div>
+        {!otherTeams.length && !countering && <small className="trading-muted">No other teams have at least 11 players yet.</small>}
         <div className="trading-draft-sides">
           <PlayerPicker title={`${senderTeam?.team_name || 'Your team'} gives`} purchases={senderPlayers} selected={senderPlayerIds} onToggle={id => setSelected(senderPlayerIds, id, onSenderPlayers)} />
           <PlayerPicker title={`${receiverTeam?.team_name || 'Other team'} gives`} purchases={receiverPlayers} selected={receiverPlayerIds} onToggle={id => setSelected(receiverPlayerIds, id, onReceiverPlayers)} />

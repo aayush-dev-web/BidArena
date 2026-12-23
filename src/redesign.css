@@ -2614,6 +2614,20 @@ textarea:focus-visible {
   padding-bottom: max(88px, env(safe-area-inset-bottom));
 }
 
+.live-auction-main.is-trading-phase {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.live-auction-main.is-trading-phase > .trading-embedded {
+  min-height: 100%;
+}
+
 .trading-embedded .trading-overview,
 .trading-embedded .trading-section,
 .trading-embedded .trading-host-panel,
