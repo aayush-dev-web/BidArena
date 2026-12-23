@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, DoorOpen, Medal, Plus, Shield, Trophy, UsersRound, Zap } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, DoorOpen, Medal, Plus, Shield, Trophy, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Alert } from '../components/UI'
@@ -127,29 +127,6 @@ export default function Dashboard() {
               limit={5}
             />
           : !leaderboardError && <p className="home-weekly-note">No points have been awarded this week yet. Submit a Playing XI after a completed auction to earn points.</p>}
-      </section>
-
-      <section className="home-action-section">
-        <div className="home-section-heading">
-          <div><span className="eyebrow">JUMP RIGHT IN</span><h2>What would you like to do?</h2></div>
-        </div>
-        <div className="home-actions-grid">
-          <Link className="home-action-card home-action-primary" to="/rooms/create">
-            <span className="home-action-icon"><Plus size={19} /></span>
-            <span><strong>Create an auction</strong><small>Set up a private room for your group</small></span>
-            <ArrowRight size={17} />
-          </Link>
-          <Link className="home-action-card" to="/rooms/join">
-            <span className="home-action-icon"><DoorOpen size={19} /></span>
-            <span><strong>Join a room</strong><small>Enter an invite code from your host</small></span>
-            <ArrowRight size={17} />
-          </Link>
-          <Link className="home-action-card" to="/profile">
-            <span className="home-action-icon"><UsersRound size={19} /></span>
-            <span><strong>Set up your team identity</strong><small>Add your team's name and badge</small></span>
-            <ArrowRight size={17} />
-          </Link>
-        </div>
       </section>
 
       <section className="home-recent-section">
