@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, Camera, Check, Image, LogOut, Save, Shield, UserRound } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Camera, Check, Image, LockKeyhole, LogOut, Save, Shield, UserRound } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { updateProfile, uploadImage } from '../services/data'
 import { validateUsername } from '../lib/utils'
+import { supabase } from '../lib/supabase'
 import { Avatar } from '../components/Layout'
 import { AuctionAchievementBadges } from '../components/AuctionAchievementBadges'
 import { Alert, Button, Input } from '../components/UI'
@@ -23,6 +24,11 @@ export default function Profile() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordBusy, setPasswordBusy] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordSuccess, setPasswordSuccess] = useState('')
 
   useEffect(() => {
     setName(profile?.full_name || '')
@@ -76,6 +82,37 @@ export default function Profile() {
         : message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  const changePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setPasswordError('')
+    setPasswordSuccess('')
+    if (!supabase) {
+      setPasswordError('Password changes are unavailable because Supabase is not configured.')
+      return
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('Your new password must be at least 8 characters long.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('The passwords do not match.')
+      return
+    }
+
+    setPasswordBusy(true)
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw error
+      setNewPassword('')
+      setConfirmPassword('')
+      setPasswordSuccess('Your password has been changed.')
+    } catch (e) {
+      setPasswordError(e instanceof Error ? e.message : 'Unable to change your password.')
+    } finally {
+      setPasswordBusy(false)
     }
   }
 
@@ -178,6 +215,38 @@ export default function Profile() {
         {success && <Alert tone="success"><Check size={15} />{success}</Alert>}
         <Button type="submit" loading={busy} className="button-full"><Save size={16} /> Save changes</Button>
       </form>
+
+      <section className="panel profile-panel password-change-panel">
+        <div className="profile-section-heading">
+          <LockKeyhole size={18} />
+          <div><h2>Change password</h2><p>Choose a new password for your account.</p></div>
+        </div>
+        <form className="password-change-form" onSubmit={changePassword}>
+          <Input
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={event => setNewPassword(event.target.value)}
+            minLength={8}
+            required
+            placeholder="At least 8 characters"
+          />
+          <Input
+            label="Confirm new password"
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={event => setConfirmPassword(event.target.value)}
+            minLength={8}
+            required
+            placeholder="Re-enter your new password"
+          />
+          {passwordError && <Alert>{passwordError}</Alert>}
+          {passwordSuccess && <Alert tone="success"><Check size={15} />{passwordSuccess}</Alert>}
+          <Button type="submit" loading={passwordBusy}><LockKeyhole size={15} /> Change password</Button>
+        </form>
+      </section>
 
       <Button variant="quiet" className="signout-button" onClick={async () => {
         try {

@@ -76,3 +76,25 @@
     height: 60px;
   }
 }
+
+.password-change-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.password-change-form > :is(.alert, button) {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .password-change-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .password-change-form > :is(.alert, button) {
+    grid-column: auto;
+  }
+}

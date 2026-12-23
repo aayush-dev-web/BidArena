@@ -2412,7 +2412,7 @@ body,
 
 body {
   background-image:
-    linear-gradient(#f3faf52e, #f3faf52e),
+    linear-gradient(#f3faf508, #f3faf508),
     url('/images/home-stadium-bg.png');
   background-position: center, center;
   background-size: cover;
@@ -2421,7 +2421,7 @@ body {
 
 .app-shell {
   color: #24334e;
-  background: linear-gradient(180deg, #f4faf5b8 0%, #f1f8f2c9 100%);
+  background: linear-gradient(180deg, #f4faf526 0%, #f1f8f230 100%);
 }
 
 .app-shell h1,
