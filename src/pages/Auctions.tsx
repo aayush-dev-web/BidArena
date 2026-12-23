@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { PageLoading } from '../components/Layout'
 import { Alert } from '../components/UI'
 import { supabase } from '../lib/supabase'
+import { getVisibleAuctionRooms } from '../lib/utils'
 import { getDashboardData } from '../services/data'
 import type { AuctionRoom } from '../types'
 
@@ -18,12 +19,7 @@ export default function Auctions() {
     if (!user) return
     try {
       const data = await getDashboardData(user.id)
-      setRooms([...data.rooms].sort((a, b) => {
-        if (a.status === b.status) return Date.parse(b.created_at) - Date.parse(a.created_at)
-        if (a.status === 'live') return -1
-        if (b.status === 'live') return 1
-        return Date.parse(b.created_at) - Date.parse(a.created_at)
-      }))
+      setRooms(data.rooms)
       setError('')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load your auctions.')
@@ -46,6 +42,7 @@ export default function Auctions() {
     }
   }, [load, user])
   const retry = () => { setLoading(true); void load() }
+  const visibleRooms = getVisibleAuctionRooms(rooms, true)
 
   if (loading) return <PageLoading label="Loading your auctions..." />
 
@@ -66,16 +63,16 @@ export default function Auctions() {
 
       <section className="content-section">
         <div className="section-title">
-          <div><span className="eyebrow">AUCTION DETAILS</span><h2>All rooms</h2></div>
-          <span className="count-badge">{rooms.length} {rooms.length === 1 ? 'room' : 'rooms'}</span>
+          <div><span className="eyebrow">AUCTION DETAILS</span><h2>Live, waiting &amp; recent rooms</h2></div>
+          <span className="count-badge">{visibleRooms.length} {visibleRooms.length === 1 ? 'room' : 'rooms'}</span>
         </div>
-        {rooms.length === 0
+        {visibleRooms.length === 0
           ? <div className="empty-state dashboard-empty-state">
             <span className="empty-icon"><DoorOpen size={25} /></span>
             <div><strong>No auction rooms yet</strong><p>Create a room or join a friend's room with an invite code.</p></div>
             <Link className="button button-secondary button-small" to="/rooms/create">Get started<ArrowRight size={15} /></Link>
           </div>
-          : <div className="room-list">{rooms.map(room => <AuctionCard key={room.id} room={room} isHost={room.host_id === user?.id} />)}</div>}
+          : <div className="room-list">{visibleRooms.map(room => <AuctionCard key={room.id} room={room} isHost={room.host_id === user?.id} />)}</div>}
       </section>
     </div>
   )

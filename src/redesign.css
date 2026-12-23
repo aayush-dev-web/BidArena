@@ -1,9 +1,9 @@
 :root {
   color-scheme: light;
-  --bg: #f5f7fb;
+  --bg: #f3faf5;
   --surface: #fff;
-  --surface-2: #f8fafc;
-  --line: #e6ebf2;
+  --surface-2: #f5fbf6;
+  --line: #dcebe0;
   --lime: #087c34;
   --gold: #f2ad22;
   --text: #15233f;
@@ -2394,5 +2394,456 @@ textarea:focus-visible {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+}
+
+/* Keep every route on the same readable green-and-white theme. */
+html,
+body,
+#root {
+  color-scheme: light;
+  color: #24334e;
+  background: #f3faf5;
+}
+
+.app-shell {
+  color: #24334e;
+  background: linear-gradient(180deg, #f8fcf8 0%, #f1f8f2 100%);
+}
+
+.app-shell h1,
+.app-shell h2,
+.app-shell h3,
+.app-shell h4 {
+  color: #17233c;
+}
+
+.app-shell p,
+.app-shell label,
+.app-shell th,
+.app-shell td,
+.app-shell .muted,
+.app-shell .helper-text {
+  color: #52617a;
+}
+
+.dashboard-hero,
+.page-heading,
+.main-content .leaderboard-heading,
+.trading-heading,
+.lobby-hero,
+.welcome-panel {
+  border-color: #cfe7d4;
+  color: #17233c;
+  background: linear-gradient(115deg, #ffffff 0%, #f4fbf5 55%, #e8f7eb 100%);
+  box-shadow: 0 8px 26px #173a220d;
+}
+
+.dashboard-hero-photo,
+.page-heading::after {
+  opacity: .14;
+  filter: grayscale(1) brightness(1.2);
+}
+
+.dashboard-hero .eyebrow,
+.page-heading .eyebrow,
+.main-content .leaderboard-heading > .eyebrow,
+.trading-heading .eyebrow,
+.welcome-panel .eyebrow {
+  color: #087c34;
+}
+
+.dashboard-hero h1,
+.page-heading h1,
+.main-content .leaderboard-heading h1,
+.trading-heading h1,
+.welcome-panel h1,
+.lobby-hero h1 {
+  color: #17233c;
+}
+
+.dashboard-hero h1 span,
+.page-heading h1 span,
+.main-content .leaderboard-heading h1 span,
+.trading-heading h1 span,
+.welcome-panel h1 span,
+.lobby-hero h1 span {
+  color: #087c34;
+}
+
+.dashboard-hero p,
+.page-heading > p,
+.trading-heading p,
+.welcome-panel p,
+.lobby-hero > p {
+  color: #52617a;
+}
+
+.app-shell .panel,
+.app-shell .home-weekly-leaderboard,
+.app-shell .home-history-card,
+.app-shell .home-recent-section,
+.app-shell .home-stat-card,
+.app-shell .home-action-card,
+.app-shell .room-card,
+.app-shell .team-card,
+.app-shell .players-filter-panel,
+.app-shell .player-card,
+.app-shell .trading-overview,
+.app-shell .trading-section,
+.app-shell .trading-xi-callout,
+.app-shell .trading-host-panel,
+.app-shell .trading-locked,
+.app-shell .xi-team-summary,
+.app-shell .xi-selection,
+.app-shell .xi-gate,
+.app-shell .xi-empty,
+.app-shell .xi-roster-panel,
+.app-shell .xi-lineup-panel,
+.app-shell .analysis-leaderboard,
+.app-shell .analysis-comparison,
+.app-shell .analysis-report,
+.app-shell .analysis-rank-card {
+  border-color: #dcebe0;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 4px 16px #173a220a;
+}
+
+.app-shell :is(.xi-heading h1, .xi-section-heading h2, .xi-subheading strong,
+  .xi-summary-metrics strong, .analysis-heading h1, .analysis-section-heading h2,
+  .analysis-rank-name strong, .analysis-table strong) {
+  color: #17233c;
+}
+
+.app-shell :is(.xi-heading p, .xi-helper, .xi-submitted-at, .xi-subheading small,
+  .xi-summary-metrics small, .xi-team-summary label, .xi-lineup-controls label,
+  .xi-player-tools label, .analysis-heading p, .analysis-section-heading p,
+  .analysis-controls label, .analysis-rank-name small, .analysis-rank-secondary small,
+  .analysis-score-main small) {
+  color: #52617a;
+}
+
+.app-shell :is(.xi-notice, .xi-gate, .xi-state, .analysis-rank-card.is-active) {
+  border-color: #bde3c5;
+  color: #075c2b;
+  background: #eff9f1;
+}
+
+.app-shell :is(.xi-team-summary select, .xi-lineup-controls select, .xi-player-tools input,
+  .xi-player-tools select, .analysis-controls select) {
+  border-color: #cbd9ce;
+  color: #24334e;
+  background: #fff;
+}
+
+.admin-shell.admin-shell {
+  color: #24334e;
+  background: #f3faf5;
+}
+
+.admin-shell .admin-sidebar,
+.admin-shell .admin-topbar {
+  border-color: #dcebe0;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 2px 12px #173a2209;
+}
+
+.admin-shell .admin-brand,
+.admin-shell .admin-sidebar nav a,
+.admin-shell .admin-topbar-user strong,
+.admin-shell .admin-page-heading h1,
+.admin-shell .admin-card,
+.admin-shell .admin-analytics-card,
+.admin-shell .admin-stat-card,
+.admin-shell .admin-feedback-card,
+.admin-shell .admin-activity-row,
+.admin-shell .admin-recent-card,
+.admin-shell .admin-table-card,
+.admin-shell .admin-player-usage-card,
+.admin-shell .admin-host-assignment,
+.admin-shell .admin-settings-list,
+.admin-shell .admin-announcement-list {
+  color: #24334e;
+}
+
+.admin-shell .admin-sidebar nav a {
+  border-color: transparent;
+}
+
+.admin-shell .admin-sidebar nav a:hover {
+  color: #075c2b;
+  background: #f0f9f2;
+}
+
+.admin-shell .admin-sidebar nav a.is-active {
+  border-color: #c9e8d0;
+  color: #075c2b;
+  background: #eaf8ed;
+  box-shadow: inset 3px 0 #087c34;
+}
+
+.admin-shell .admin-sidebar-promo {
+  border-color: #c9e8d0;
+  color: #075c2b;
+  background: linear-gradient(145deg, #f0faf2, #fff);
+}
+
+.admin-shell :is(.admin-search, .admin-card, .admin-analytics-card, .admin-stat-card,
+  .admin-feedback-card, .admin-activity-row, .admin-recent-card, .admin-table-card,
+  .admin-player-usage-card, .admin-host-assignment, .admin-settings-list,
+  .admin-announcement-list, .admin-preset-list, .admin-health-status, .admin-empty) {
+  border-color: #dcebe0;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 4px 16px #173a2208;
+}
+
+.admin-shell :is(.admin-page-heading h1, .admin-card-heading h2, .admin-card-heading h3,
+  .admin-stat-card strong, .admin-table-card th, .admin-feedback-user strong,
+  .admin-feedback-message, .admin-activity-row strong, .admin-recent-card strong) {
+  color: #17233c;
+}
+
+.admin-shell :is(.admin-page-heading p, .admin-card p, .admin-card small,
+  .admin-table-subtext, .admin-feedback-user small, .admin-activity-row small,
+  .admin-footer, .admin-form-help, .admin-player-usage-empty) {
+  color: #52617a;
+}
+
+.admin-shell :is(input, textarea, select) {
+  border-color: #cbd9ce;
+  color: #24334e;
+  background: #fff;
+}
+
+.auth-page.auth-page {
+  color: #24334e;
+  background: linear-gradient(140deg, #f5fbf6, #eaf7ed);
+}
+
+.auth-page.auth-page::before {
+  display: none;
+}
+
+.auth-page .auth-story h1,
+.auth-page .auth-card-top h2 {
+  color: #17233c;
+}
+
+.auth-page .auth-story > p,
+.auth-page .auth-header-action,
+.auth-page .auth-feature-row > div,
+.auth-page .auth-card-top p,
+.auth-page .auth-options label,
+.auth-page .auth-links,
+.auth-page .auth-legal,
+.auth-page .resend-code-control > span {
+  color: #52617a;
+}
+
+.auth-page .auth-card {
+  border-color: #dcebe0;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 18px 48px #173a2212;
+  backdrop-filter: none;
+}
+
+.auth-page .auth-card .input,
+.auth-page .auth-page-login .auth-card .input,
+.auth-page .auth-page-forgot .auth-card .input,
+.auth-page .auth-page-signup .auth-card .input {
+  border-color: #cbd9ce;
+  color: #24334e;
+  background: #fff;
+}
+
+.auth-page .auth-card .input::placeholder {
+  color: #718099;
+}
+
+.auction-communication-panel.auction-communication-panel {
+  border-color: #cfe3d3;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 16px 42px #173a2220;
+  backdrop-filter: blur(16px);
+}
+
+.auction-communication-panel .communication-panel-heading,
+.auction-communication-panel .communication-panel-heading h2,
+.auction-communication-panel .communication-voice-status,
+.auction-communication-panel .communication-voice-name,
+.auction-communication-panel .communication-message-content,
+.auction-communication-panel .communication-message-meta,
+.auction-communication-panel .communication-empty,
+.auction-communication-panel .communication-scope {
+  color: #24334e;
+}
+
+.auction-communication-panel :is(.communication-tabs, .communication-compose,
+  .communication-voice-controls, .communication-team-member-list, .communication-message) {
+  border-color: #e1ebe3;
+}
+
+.auction-communication-panel :is(.communication-tabs button, .communication-icon-action,
+  .communication-panel-heading > button, .communication-team-member-list button) {
+  border-color: #dcebe0;
+  color: #34425e;
+  background: #f7fbf8;
+}
+
+.auction-communication-panel .communication-tabs button.is-active {
+  color: #075c2b;
+  background: #eaf8ed;
+}
+
+.auction-communication-panel :is(input, textarea, select) {
+  border-color: #cbd9ce;
+  color: #24334e;
+  background: #fff;
+}
+
+.auction-communication-panel :is(.communication-message, .communication-channel-row,
+  .communication-voice-user, .communication-team-member) {
+  color: #24334e;
+  background: #f8fbf8;
+}
+
+.app-shell :is(input, textarea, select) {
+  color-scheme: light;
+}
+
+.app-shell :is(input, textarea)::placeholder {
+  color: #718099;
+  opacity: 1;
+}
+
+.app-shell .auction-page .panel-heading,
+.app-shell .auction-page .auction-catalog-row,
+.app-shell .auction-page .auction-recommendation-row,
+.app-shell .auction-page .auction-player-row,
+.app-shell .auction-page .auction-preset-notice,
+.app-shell .auction-page .auction-setup-summary {
+  border-color: #dcebe0;
+  color: #24334e;
+  background: #fff;
+}
+
+.app-shell .auction-page :is(.panel-heading h2, .auction-catalog-row strong,
+  .auction-recommendation-row strong, .auction-player-row strong,
+  .auction-setup-summary strong, .auction-price) {
+  color: #17233c;
+}
+
+.app-shell .auction-page :is(.auction-catalog-row small, .auction-recommendation-row small,
+  .auction-player-row small, .auction-preset-notice, .auction-order) {
+  color: #52617a;
+}
+
+.app-shell .auction-page :is(.auction-search, .auction-preset-search-input,
+  .auction-country-select, .auction-grade-select, .auction-order select) {
+  border-color: #cbd9ce;
+  color: #24334e;
+  background: #fff;
+}
+
+.app-shell .auction-page :is(.auction-search input, .auction-preset-search-input input,
+  .auction-country-select select, .auction-grade-select select) {
+  color: #24334e;
+}
+
+.app-shell .auction-page .auction-price-discount,
+.app-shell .auction-page .auction-discount-percent {
+  color: #075c2b;
+  background: #eaf8ed;
+}
+
+.app-shell .auction-page .auction-catalog-row:hover,
+.app-shell .auction-page .auction-recommendation-row:hover,
+.app-shell .auction-page .auction-player-row:hover {
+  border-color: #b7dfc0;
+  background: #f3fbf4;
+}
+
+.app-shell .alert,
+.app-shell .global-error {
+  color: #24334e;
+}
+
+.app-shell :focus-visible,
+.admin-shell :focus-visible,
+.auth-page :focus-visible {
+  outline-color: #087c34;
+}
+
+.app-shell > .desktop-sidebar {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(8px, 1.4vw, 20px);
+  padding-right: clamp(12px, 2.4vw, 36px);
+  padding-left: clamp(12px, 2.4vw, 36px);
+  border: 1px solid #dcebe0;
+  border-radius: 0 0 16px 16px;
+  background: #fffffffa;
+  box-shadow: 0 4px 18px #173a220b;
+}
+
+.app-shell > .desktop-sidebar > .sidebar-brand {
+  width: 112px;
+}
+
+.app-shell > .desktop-sidebar > .sidebar-brand img {
+  width: 104px;
+}
+
+.app-shell > .desktop-sidebar > .sidebar-links {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: clamp(0px, .4vw, 7px);
+  margin: 0;
+}
+
+.app-shell > .desktop-sidebar > .sidebar-links > a {
+  flex: 0 1 auto;
+  padding-right: clamp(6px, .8vw, 12px);
+  padding-left: clamp(6px, .8vw, 12px);
+}
+
+.app-shell > .desktop-sidebar > .topbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(6px, 1vw, 14px);
+}
+
+.app-shell > .desktop-sidebar .profile-trigger {
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .app-shell > .desktop-sidebar > .sidebar-brand {
+    width: 92px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-brand img {
+    width: 88px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links > a {
+    padding-right: 5px;
+    padding-left: 5px;
+    font-size: 10px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links > a > svg {
+    width: 15px;
+    height: 15px;
   }
 }

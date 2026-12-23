@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeftRight,
   Bell,
   ChevronDown,
   CircleHelp,
   CircleUserRound,
   DoorOpen,
-  House,
   ShieldAlert,
   Trophy,
   UserRound,
@@ -53,7 +51,6 @@ export function AppLayout() {
     }
   }
 
-  const homeActive = location.pathname === '/dashboard' && !location.hash
   const isLiveAuction = /^\/rooms\/[^/]+\/auction$/.test(location.pathname)
   const isPublicSubmittedXI = /^\/rooms\/[^/]+\/playing-xi\/[^/]+$/.test(location.pathname)
 
@@ -157,10 +154,8 @@ export function AppLayout() {
           <img src="/images/bidarena-logo.png" alt="BidArena" />
         </Link>
         <nav className="sidebar-links" aria-label="Main navigation">
-          <NavLink to="/dashboard" end className={homeActive ? 'active' : undefined}><House />Home</NavLink>
           <NavLink to="/auctions"><DoorOpen />Auctions</NavLink>
           <NavLink to="/players"><UserRound />Players</NavLink>
-          <NavLink to="/trades"><ArrowLeftRight />Trades</NavLink>
           <NavLink to="/teams"><UsersRound />Teams</NavLink>
           <NavLink to="/profile"><CircleUserRound /><span>Profile</span><AuctionAchievementBadges compact /></NavLink>
           <NavLink to="/help"><CircleHelp />Help &amp; Support</NavLink>

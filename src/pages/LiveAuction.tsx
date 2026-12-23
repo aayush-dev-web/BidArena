@@ -983,7 +983,7 @@ export default function LiveAuction() {
                 : state?.auction_phase === 'discounted_round'
                   ? 'Players bought by teams below 11 players are back at half their original starting price. Only other teams can bid.'
                   : state?.status === 'completed'
-                    ? 'The auction is complete. The host can open trading below.'
+                    ? 'The auction is complete. Trading is now available here on this page.'
                     : isHost ? 'Add players to the pool before participants mark themselves ready.' : 'The room host is preparing the auction player pool.'}</p>
                   {unsoldWindowRemaining !== null && <div className="auction-ready-countdown" role="status"><Timer size={16} />Unsold window closes in <strong>{unsoldWindowRemaining}s</strong></div>}
                   {isHost && state?.auction_phase === 'waiting' && <Link className="button button-secondary" to={`/rooms/${id}/auction-setup`}>Manage player pool</Link>}</div>}

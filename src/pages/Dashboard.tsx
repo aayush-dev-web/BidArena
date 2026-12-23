@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { Alert } from '../components/UI'
 import { Avatar, PageLoading } from '../components/Layout'
 import { WeeklyLeaderboardList } from '../components/WeeklyLeaderboardList'
-import { readableError } from '../lib/utils'
+import { getVisibleAuctionRooms, readableError } from '../lib/utils'
 import { getDashboardData } from '../services/data'
 import { getWeeklyAuctionLeaderboard, type WeeklyAuctionLeaderboard } from '../services/weeklyAuctionLeaderboard'
 import type { AuctionRoom, Team } from '../types'
@@ -43,7 +43,7 @@ export default function Dashboard() {
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] || user?.email?.split('@')[0] || 'Player'
   const liveRooms = rooms.filter(room => room.status === 'live').length
   const waitingRooms = rooms.filter(room => room.status === 'waiting').length
-  const recentRooms = rooms.slice(0, 5)
+  const recentRooms = getVisibleAuctionRooms(rooms)
 
   if (loading) return <PageLoading />
 
@@ -176,7 +176,7 @@ export default function Dashboard() {
 function RecentRoom({ room }: { room: AuctionRoom }) {
   const status = { waiting: 'Waiting', live: 'Live', completed: 'Completed' }[room.status]
   return (
-    <Link className="home-recent-room" to={`/rooms/${room.id}`}>
+    <Link className="home-recent-room" to={room.status === 'live' ? `/rooms/${room.id}/auction` : `/rooms/${room.id}`}>
       <span className="home-recent-icon"><Trophy size={17} /></span>
       <span className="home-recent-info"><strong>{room.room_name}</strong><small>{room.match_format} · {new Date(room.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>
       <span className={`status-pill status-${room.status}`}><i />{status}</span>

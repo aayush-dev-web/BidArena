@@ -16,7 +16,6 @@ const Auctions=lazy(()=>import('./pages/Auctions'))
 const Players=lazy(()=>import('./pages/Players'))
 const Teams=lazy(()=>import('./pages/Teams'))
 const HelpSupport=lazy(()=>import('./pages/HelpSupport'))
-const Trades=lazy(()=>import('./pages/Trades'))
 const PlayingXI=lazy(()=>import('./pages/PlayingXI'))
 const PublicSubmittedXI=lazy(()=>import('./pages/PublicSubmittedXI'))
 const TeamAnalysis=lazy(()=>import('./pages/TeamAnalysis'))
@@ -52,7 +51,7 @@ function Routed(){
       <Route path="/teams" element={<Teams/>}/>
       <Route path="/profile" element={<Profile/>}/>
       <Route path="/help" element={<HelpSupport/>}/>
-      <Route path="/trades" element={<Trades/>}/>
+      <Route path="/trades" element={<Navigate to="/auctions" replace/>}/>
       <Route path="/rooms/create" element={<CreateRoom/>}/>
       <Route path="/rooms/join" element={<JoinRoom/>}/>
       <Route path="/rooms/:id" element={<RoomLobbyRoute/>}/>

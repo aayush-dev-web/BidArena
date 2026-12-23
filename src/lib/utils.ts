@@ -1,4 +1,16 @@
+import type { AuctionRoom } from '../types'
+
 export function initials(name?:string|null){return(name?.trim()||'BA').split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase()}
+export function getVisibleAuctionRooms(rooms:AuctionRoom[],includeWaiting=false){
+ const live=rooms.filter(room=>room.status==='live')
+ const waiting=includeWaiting?rooms.filter(room=>room.status==='waiting'):[]
+ const completed=rooms.filter(room=>room.status==='completed')
+ const newestFirst=(a:AuctionRoom,b:AuctionRoom)=>Date.parse(b.updated_at)-Date.parse(a.updated_at)
+ live.sort(newestFirst)
+ waiting.sort(newestFirst)
+ completed.sort(newestFirst)
+ return [...live,...waiting,...completed.slice(0,1)]
+}
 export function formatCurrency(amount:number){
  const absoluteAmount=Math.abs(amount)
  if(absoluteAmount>=10_000_000){
