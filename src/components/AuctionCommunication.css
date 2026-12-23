@@ -1406,3 +1406,47 @@
     left: 6px;
   }
 }
+
+.auction-communication-panel.is-voice-panel {
+  height: auto;
+  min-height: 0;
+  max-height: min(65dvh, 500px);
+}
+
+.auction-communication-panel.is-voice-panel .communication-voice {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 1199px) {
+  .auction-communication-panel.is-voice-panel {
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    height: auto;
+    max-height: min(48dvh, 390px);
+  }
+
+  .auction-communication-panel.is-chat-panel {
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    height: auto;
+    min-height: min(200px, 32dvh);
+    max-height: min(44dvh, 320px);
+  }
+}
+
+@media (max-width: 680px) {
+  .auction-communication-panel.is-voice-panel {
+    right: 6px;
+    left: 6px;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    max-height: min(48dvh, 360px);
+  }
+
+  .auction-communication-panel.is-chat-panel {
+    right: 6px;
+    left: 6px;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    min-height: min(200px, 32dvh);
+    max-height: min(44dvh, 300px);
+  }
+}
