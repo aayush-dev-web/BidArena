@@ -877,7 +877,7 @@ function DataTable({
   const [maxSquadSize, setMaxSquadSize] = useState(18)
   const [minBasePrice, setMinBasePrice] = useState(500000)
   const [bidIncrement, setBidIncrement] = useState(50000)
-  const [countdownSeconds, setCountdownSeconds] = useState(5)
+  const [countdownSeconds, setCountdownSeconds] = useState(15)
   const [roomId, setRoomId] = useState('')
   const [ownerId, setOwnerId] = useState('')
   const [teamName, setTeamName] = useState('')

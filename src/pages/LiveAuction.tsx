@@ -96,7 +96,7 @@ export default function LiveAuction() {
   const soldAudioTimeout = useRef<number | null>(null)
   const aPlusAudio = useRef<HTMLAudioElement | null>(null)
   const aPlusAudioTimeout = useRef<number | null>(null)
-  const previousLotStatuses = useRef<Map<string, AuctionSnapshot['lots'][number]['status']> | null>(null)
+  const previousLotStatuses = useRef<Map<string, string> | null>(null)
   const playedSoldSounds = useRef(new Set<string>())
   const startingSoldSounds = useRef(new Set<string>())
   const [pendingSoldSound, setPendingSoldSound] = useState<string | null>(null)
@@ -136,7 +136,7 @@ export default function LiveAuction() {
         startingSoldSounds.current.delete(outcomeKey)
         audioEnabledRef.current = false
         setAudioEnabled(false)
-        setError(`Could not play the sold sound: ${readableError(reason)}`)
+        setError(`Could not play the auction outcome sound: ${readableError(reason)}`)
       }
     })()
   }, [])
@@ -271,9 +271,12 @@ export default function LiveAuction() {
           const previous = typeof previousValue === 'object' && previousValue !== null
             ? previousValue as Record<string, unknown>
             : null
-          if (current?.status === 'sold' && previous?.status !== 'sold' && typeof current.id === 'string'
-            && !playedSoldSounds.current.has(current.id)) {
-            playSoldSound(current.id)
+          if ((current?.status === 'sold' || current?.status === 'unsold')
+            && previous?.status !== current.status
+            && typeof current.id === 'string'
+            && typeof current.round_number === 'number') {
+            const outcomeKey = `${current.id}:${current.round_number}:${current.status}`
+            if (!playedSoldSounds.current.has(outcomeKey)) playSoldSound(outcomeKey)
           }
         }
         const roomChanged = ['teams', 'room_participants', 'auction_rooms'].includes(table)
@@ -537,16 +540,15 @@ export default function LiveAuction() {
     const lots = snapshot?.lots
     if (!lots) return
 
-    const currentStatuses = new Map(lots.map(lot => [lot.id, lot.status]))
+    const currentStatuses = new Map(lots.map(lot => [lot.id, `${lot.status}:${lot.round_number}`]))
     const previousStatuses = previousLotStatuses.current
     previousLotStatuses.current = currentStatuses
     if (!previousStatuses) return
 
-    const newlySold = lots.find(lot => lot.status === 'sold'
-      && previousStatuses.get(lot.id) !== 'sold'
-      && !playedSoldSounds.current.has(lot.id))
-    if (newlySold) setPendingSoldSound(newlySold.id)
-  }, [snapshot?.lots])
+    const newOutcome = lots.find(lot => (lot.status === 'sold' || lot.status === 'unsold')
+      && previousStatuses.get(lot.id) !== `${lot.status}:${lot.round_number}`)
+    if (newOutcome) playSoldSound(`${newOutcome.id}:${newOutcome.round_number}:${newOutcome.status}`)
+  }, [playSoldSound, snapshot?.lots])
 
   useEffect(() => {
     if (!audioEnabled || !pendingSoldSound) return

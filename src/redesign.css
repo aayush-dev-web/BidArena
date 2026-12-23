@@ -2596,6 +2596,16 @@ textarea:focus-visible {
     min-height: 34px;
     font-size: 10px;
   }
+
+  .live-auction-page .live-auction-main > .auction-purse-panel .auction-purse-item.is-own-team .auction-purse-amount small {
+    color: #075c2b;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  .live-auction-page .live-auction-main > .auction-purse-panel .auction-purse-item.is-own-team .auction-purse-amount {
+    color: #075c2b;
+  }
 }
 
 .trading-page.trading-embedded {

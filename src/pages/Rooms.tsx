@@ -15,7 +15,7 @@ export function CreateRoom() {
     team_purse: 100_000_000,
     min_squad_size: 11,
     max_squad_size: 18,
-    countdown_seconds: 5,
+    countdown_seconds: 15,
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
