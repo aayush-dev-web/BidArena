@@ -2403,12 +2403,21 @@ body,
 #root {
   color-scheme: light;
   color: #24334e;
-  background: #f3faf5;
+  background-color: #f3faf5;
+}
+
+body {
+  background-image:
+    linear-gradient(#f3faf580, #f3faf580),
+    url('/images/home-stadium-bg.png');
+  background-position: center, center;
+  background-size: cover;
+  background-attachment: fixed;
 }
 
 .app-shell {
   color: #24334e;
-  background: linear-gradient(180deg, #f8fcf8 0%, #f1f8f2 100%);
+  background: linear-gradient(180deg, #f4faf5d9 0%, #f1f8f2e6 100%);
 }
 
 .app-shell h1,
@@ -2793,24 +2802,24 @@ body,
 }
 
 .dashboard-home .dashboard-hero {
-  border-color: #a9dfba;
-  color: #17233c;
+  border-color: #1b4e65;
+  color: #fff;
   background:
-    linear-gradient(90deg, #ffffffc7 0%, #ffffff82 48%, #ffffff20 100%),
-    url('/images/home-stadium-bg.png') center 55% / cover no-repeat;
-  box-shadow: 0 8px 26px #173a220d;
+    linear-gradient(90deg, #001325d9 0%, #001a2d9c 45%, #001a2d18 100%),
+    url('/images/dashboard-auction-hero.png') center 52% / cover no-repeat;
+  box-shadow: 0 8px 26px #00132524;
 }
 
 .dashboard-home .dashboard-hero .eyebrow {
-  color: #087c34;
+  color: #b6f3cc;
 }
 
 .dashboard-home .dashboard-hero h1 {
-  color: #17233c;
+  color: #fff;
 }
 
 .dashboard-home .dashboard-hero p {
-  color: #34425e;
+  color: #edf5fb;
 }
 
 .app-shell > .desktop-sidebar {
