@@ -2822,6 +2822,48 @@ body {
   color: #edf5fb;
 }
 
+.app-shell :is(.dashboard-hero, .page-heading, .main-content .leaderboard-heading,
+  .trading-heading, .lobby-hero, .welcome-panel),
+.admin-shell .admin-page-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: #1b4e65;
+  color: #fff;
+  background:
+    linear-gradient(90deg, #001325d9 0%, #001a2d9c 50%, #001a2d38 100%),
+    url('/images/dashboard-auction-hero.png') center 52% / cover no-repeat;
+  box-shadow: 0 8px 26px #00132524;
+}
+
+.app-shell :is(.dashboard-hero, .page-heading, .main-content .leaderboard-heading,
+  .trading-heading, .lobby-hero, .welcome-panel) > *,
+.admin-shell .admin-page-heading > * {
+  position: relative;
+  z-index: 1;
+}
+
+.app-shell :is(.dashboard-hero, .page-heading, .main-content .leaderboard-heading,
+  .trading-heading, .lobby-hero, .welcome-panel) :is(h1, h1 span),
+.admin-shell .admin-page-heading h1 {
+  color: #fff;
+}
+
+.app-shell :is(.dashboard-hero, .page-heading, .main-content .leaderboard-heading,
+  .trading-heading, .lobby-hero, .welcome-panel) :is(.eyebrow, p),
+.admin-shell .admin-page-heading p {
+  color: #edf5fb;
+}
+
+.app-shell :is(.dashboard-hero, .page-heading, .main-content .leaderboard-heading,
+  .trading-heading, .lobby-hero, .welcome-panel) .eyebrow {
+  color: #b6f3cc;
+}
+
+.app-shell .page-heading::after {
+  display: none;
+}
+
 .app-shell > .desktop-sidebar {
   display: flex;
   width: 100%;
@@ -2888,5 +2930,39 @@ body {
   .app-shell > .desktop-sidebar > .sidebar-links > a > svg {
     width: 15px;
     height: 15px;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell > .desktop-sidebar > .sidebar-links {
+    justify-content: center;
+    gap: clamp(3px, 1vw, 5px);
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a,
+  .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled {
+    min-width: clamp(26px, 8.5vw, 34px);
+    min-height: 34px;
+    padding: 0 2px;
+  }
+
+  .app-shell > .desktop-sidebar > .sidebar-links a > svg,
+  .app-shell > .desktop-sidebar > .sidebar-links .sidebar-nav-disabled > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .app-shell > .desktop-sidebar > .topbar-actions {
+    gap: 4px;
+  }
+
+  .app-shell > .desktop-sidebar .icon-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .app-shell > .desktop-sidebar .profile-trigger .avatar {
+    width: 29px;
+    height: 29px;
   }
 }
