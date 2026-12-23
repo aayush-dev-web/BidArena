@@ -221,6 +221,7 @@ function AuctionReadyPanel({ roomId }: { roomId: string }) {
         </div>
         <Button
           variant={meReady ? 'secondary' : 'primary'}
+          className={`auction-ready-toggle${meReady ? ' is-ready' : ''}`}
           loading={busy}
           disabled={busy || !canReady || !user}
           onClick={() => void toggleReady()}

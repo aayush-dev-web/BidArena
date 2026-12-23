@@ -876,7 +876,7 @@ export default function LiveAuction() {
   return (
     <div className="page-stack live-auction-page">
       <div className="live-auction-header">
-        <div><Link className="back-link" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link><h1>{room.room_name} auction</h1></div>
+        <div><Link className="button button-secondary auction-lobby-button" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link><h1>{room.room_name} auction</h1></div>
         {!audioEnabled && <Button className="auction-audio-toggle" variant="secondary" onClick={enableAudio}><Volume2 size={15} />Enable sounds</Button>}
       </div>
       {error && <Alert>{error}<button className="text-button" onClick={() => void refresh()}>Retry</button></Alert>}

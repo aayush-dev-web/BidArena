@@ -154,11 +154,11 @@ export function AppLayout() {
           <img src="/images/bidarena-logo.png" alt="BidArena" />
         </Link>
         <nav className="sidebar-links" aria-label="Main navigation">
-          <NavLink to="/auctions"><DoorOpen />Auctions</NavLink>
-          <NavLink to="/players"><UserRound />Players</NavLink>
-          <NavLink to="/teams"><UsersRound />Teams</NavLink>
-          <NavLink to="/profile"><CircleUserRound /><span>Profile</span><AuctionAchievementBadges compact /></NavLink>
-          <NavLink to="/help"><CircleHelp />Help &amp; Support</NavLink>
+          <NavLink to="/auctions" aria-label="Auctions"><DoorOpen /><span>Auctions</span></NavLink>
+          <NavLink to="/players" aria-label="Players"><UserRound /><span>Players</span></NavLink>
+          <NavLink to="/teams" aria-label="Teams"><UsersRound /><span>Teams</span></NavLink>
+          <NavLink to="/profile" aria-label="Profile"><CircleUserRound /><span>Profile</span><AuctionAchievementBadges compact /></NavLink>
+          <NavLink to="/help" aria-label="Help & Support"><CircleHelp /><span>Help</span></NavLink>
         </nav>
         <div className="sidebar-promo">
           <span className="sidebar-promo-art"><Trophy size={48} /></span>
