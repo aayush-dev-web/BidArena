@@ -100,7 +100,7 @@ export async function getAuctionLiveActivity(
   const db = client()
   const [stateResult, bidsResult] = await Promise.all([
     db.from('auction_state')
-      .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,auction_phase,ready_countdown_ends_at,unsold_window_ends_at,updated_at')
+      .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,auction_phase,ready_countdown_ends_at,unsold_window_ends_at,playing_xi_unlocked,updated_at')
       .eq('room_id', roomId)
       .maybeSingle(),
     db.from('bids')
@@ -217,7 +217,7 @@ export async function getAuctionSnapshot(roomId: string): Promise<AuctionSnapsho
 export async function getAuctionLiveState(roomId: string): Promise<AuctionLiveState | null> {
   const { data, error } = await client()
     .from('auction_state')
-    .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,auction_phase,ready_countdown_ends_at,unsold_window_ends_at,updated_at')
+    .select('room_id,current_player_id,current_bid,highest_bid_team_id,countdown_ends_at,paused_remaining_seconds,status,auction_phase,ready_countdown_ends_at,unsold_window_ends_at,playing_xi_unlocked,updated_at')
     .eq('room_id', roomId)
     .maybeSingle()
   if (error) throw error

@@ -70,6 +70,7 @@ export interface AuctionState {
   ready_countdown_ends_at: string | null
   unsold_window_ends_at: string | null
   minimum_squad_reauction_started: boolean
+  playing_xi_unlocked: boolean
   updated_at: string
   current: AuctionPlayer | null
   highest_team: Pick<Team, 'id' | 'team_name' | 'logo_url'> | null
@@ -77,7 +78,18 @@ export interface AuctionState {
 
 export type AuctionLiveState = Pick<
   AuctionState,
-  'room_id' | 'current_player_id' | 'current_bid' | 'highest_bid_team_id' | 'countdown_ends_at' | 'paused_remaining_seconds' | 'status' | 'auction_phase' | 'ready_countdown_ends_at' | 'unsold_window_ends_at' | 'updated_at'
+  'room_id'
+  | 'current_player_id'
+  | 'current_bid'
+  | 'highest_bid_team_id'
+  | 'countdown_ends_at'
+  | 'paused_remaining_seconds'
+  | 'status'
+  | 'auction_phase'
+  | 'ready_countdown_ends_at'
+  | 'unsold_window_ends_at'
+  | 'playing_xi_unlocked'
+  | 'updated_at'
 >
 
 export interface AuctionReadiness {

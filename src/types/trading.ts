@@ -132,6 +132,7 @@ export interface TradingActivity {
 export interface TradingRoomData {
   room: TradingRoom
   auctionComplete: boolean
+  playingXIUnlocked: boolean
   teams: TradingTeam[]
   authorizedTeamIds: string[]
   budgets: TradingBudget[]

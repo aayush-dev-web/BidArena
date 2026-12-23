@@ -321,12 +321,14 @@ export default function LiveAuction() {
           || state.highest_bid_team_id !== latest.state.highest_bid_team_id
           || state.countdown_ends_at !== latest.state.countdown_ends_at
           || state.auction_phase !== latest.state.auction_phase
+          || state.playing_xi_unlocked !== latest.state.playing_xi_unlocked
           || state.ready_countdown_ends_at !== latest.state.ready_countdown_ends_at
           || state.unsold_window_ends_at !== latest.state.unsold_window_ends_at
         ) {
           const requiresFullRefresh = state.current_player_id !== latest.state.current_player_id
             || state.status !== latest.state.status
             || state.auction_phase !== latest.state.auction_phase
+            || state.playing_xi_unlocked !== latest.state.playing_xi_unlocked
           const requiresRoomRefresh = state.status === 'completed' && latest.state.status !== 'completed'
           void refresh(requiresRoomRefresh, requiresFullRefresh)
           return
@@ -871,6 +873,15 @@ export default function LiveAuction() {
     ? bidAmount - state.current_bid
     : bidAmount
   const isPostAuctionPhase = state?.auction_phase === 'trading' || state?.status === 'completed'
+  const myTeamHadDiscountedPlayerReturned = Boolean(myTeam && snapshot?.lots.some(lot =>
+    lot.reauction_discount_percent > 0 && lot.reauction_excluded_team_id === myTeam.id,
+  ))
+
+  useEffect(() => {
+    if (isPostAuctionPhase && myTeamHadDiscountedPlayerReturned && !isHost) {
+      navigate('/dashboard', { replace: true })
+    }
+  }, [isHost, isPostAuctionPhase, myTeamHadDiscountedPlayerReturned, navigate])
 
   if (loading) return <PageLoading label="Connecting to the live auction..." />
   if (!room) return <div className="narrow-page"><Alert>{error || 'Room not found or you do not have access.'}</Alert></div>
@@ -878,8 +889,8 @@ export default function LiveAuction() {
   return (
     <div className="page-stack live-auction-page">
       <div className="live-auction-header">
-        <div><Link className="button button-secondary auction-lobby-button" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link><h1>{room.room_name} auction</h1></div>
-        {!audioEnabled && <Button className="auction-audio-toggle" variant="secondary" onClick={enableAudio}><Volume2 size={15} />Enable sounds</Button>}
+        <div><Link className="button button-secondary auction-lobby-button" to={`/rooms/${id}`}><ArrowLeft size={15} /> Room lobby</Link><h1>{room.room_name} {isPostAuctionPhase ? 'trading' : 'auction'}</h1></div>
+        {!isPostAuctionPhase && !audioEnabled && <Button className="auction-audio-toggle" variant="secondary" onClick={enableAudio}><Volume2 size={15} />Enable sounds</Button>}
       </div>
       {error && <Alert>{error}<button className="text-button" onClick={() => void refresh()}>Retry</button></Alert>}
       {gradeError && <Alert tone="info">A+ player highlighting is unavailable: {gradeError}</Alert>}

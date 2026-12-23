@@ -15,8 +15,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import PlayingXI from './PlayingXI'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { PageLoading } from '../components/Layout'
 import { formatCurrency, readableError } from '../lib/utils'
@@ -35,6 +34,7 @@ import {
   reviewTradeReport,
   sendTradeMessage,
   setTradeSuspension,
+  unlockRoomPlayingXI,
 } from '../services/trading'
 import type { TradeMessage, TradeProposal, TradePurchase, TradingRoom, TradingRoomData } from '../types/trading'
 import './Trading.css'
@@ -58,6 +58,7 @@ interface TradesProps {
 
 export default function Trades({ roomId: fixedRoomId, embedded = false }: TradesProps) {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [rooms, setRooms] = useState<TradingRoom[]>([])
   const [roomId, setRoomId] = useState(fixedRoomId ?? '')
   const [roomData, setRoomData] = useState<TradingRoomData | null>(null)
@@ -129,6 +130,7 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
         if (debounceRef.current) window.clearTimeout(debounceRef.current)
         debounceRef.current = window.setTimeout(() => { void loadRoom() }, 180)
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'auction_state', filter: `room_id=eq.${roomId}` }, () => void loadRoom())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trade_proposals', filter: `room_id=eq.${roomId}` }, () => {
         if (debounceRef.current) window.clearTimeout(debounceRef.current)
         debounceRef.current = window.setTimeout(() => { void loadRoom() }, 180)
@@ -143,6 +145,12 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
       void db.removeChannel(channel)
     }
   }, [loadRoom, roomId, user])
+
+  useEffect(() => {
+    if (embedded && roomData?.playingXIUnlocked) {
+      navigate(`/rooms/${roomId}/playing-xi`, { replace: true })
+    }
+  }, [embedded, navigate, roomData?.playingXIUnlocked, roomId])
 
   useEffect(() => {
     if (!selectedTrade || !supabase) {
@@ -164,11 +172,13 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
   const activeWindow = roomData?.windows.find(window => window.status === 'open' && currentTime > 0 && Date.parse(window.closes_at) > currentTime)
   const hasOpenTradingWindow = roomData?.windows.some(window => window.status === 'open') ?? false
   const pendingOffers = roomData?.proposals.filter(offer => offer.status === 'pending') ?? []
-  const playingXIReady = Boolean(
+  const tradingReadyForPlayingXI = Boolean(
     roomData?.auctionComplete
     && !hasOpenTradingWindow
     && (!roomData.room.trading_enabled || roomData.windows.some(window => window.status === 'closed'))
+    && pendingOffers.length === 0
   )
+  const playingXIReady = Boolean(tradingReadyForPlayingXI && roomData?.playingXIUnlocked)
   const incomingOffers = pendingOffers.filter(offer => ownTeamIds.includes(offer.receiver_team_id))
   const outgoingOffers = pendingOffers.filter(offer => ownTeamIds.includes(offer.sender_team_id))
   const visiblePurchases = useMemo(() => (roomData?.purchases ?? []).filter(purchase => {
@@ -306,11 +316,17 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
       : <>
         <section className="panel trading-overview">
           <div className="trading-status-line">
-            <span className={`trading-status ${activeWindow ? 'is-open' : ''}`}><i />{activeWindow ? 'Trading open' : roomData.room.trading_enabled ? 'Trading closed' : 'Trading disabled'}</span>
+            <span className={`trading-status ${activeWindow ? 'is-open' : ''}`}><i />{activeWindow
+              ? 'Trading open'
+              : hasOpenTradingWindow
+                ? 'Trading window expired'
+                : roomData.room.trading_enabled
+                  ? roomData.windows.length ? 'Trading paused' : 'Trading not started'
+                  : 'Trading disabled'}</span>
             <button type="button" className="trading-refresh" aria-label="Refresh trading data" onClick={() => void refresh()}><RefreshCw size={15} /></button>
           </div>
           <h2>{roomData.room.room_name}</h2>
-          <p>{activeWindow ? <>Time remaining: <strong className="trading-time-left">{formatRemaining(Date.parse(activeWindow.closes_at) - currentTime)}</strong> · Closes {new Date(activeWindow.closes_at).toLocaleString()}</> : !roomData.room.trading_enabled ? 'Trading is disabled for this room. Ask the host to enable it.' : roomData.auctionComplete ? 'Trading opens automatically after the auction. The host can reopen it if needed.' : 'Trading opens automatically when the auction is complete.'}</p>
+          <p>{activeWindow ? <>Time remaining: <strong className="trading-time-left">{formatRemaining(Date.parse(activeWindow.closes_at) - currentTime)}</strong> · Closes {new Date(activeWindow.closes_at).toLocaleString()}</> : !roomData.room.trading_enabled ? 'Trading is disabled for this room. The host can enable it.' : roomData.auctionComplete ? 'The host can pause trading and resume it later, then open Playing XI selection when ready.' : 'Trading opens when the auction is complete.'}</p>
           <div className="trading-metrics">
             <Metric icon={<ArrowLeftRight size={15} />} label="Completed" value={String(roomData.completedTrades.length)} />
             <Metric icon={<ArrowDownLeft size={15} />} label="Incoming" value={String(incomingOffers.length)} />
@@ -322,21 +338,31 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
         {roomData.auctionComplete && <section className={`panel trading-xi-callout${playingXIReady ? ' is-ready' : ''}`}>
           <div>
             <span className="eyebrow">{playingXIReady ? 'NEXT STEP' : 'PLAYING XI'}</span>
-            <h2>{playingXIReady ? 'Build your Playing XI' : 'Playing XI unlocks after trading closes'}</h2>
+            <h2>{playingXIReady
+              ? 'Build your Playing XI'
+              : !tradingReadyForPlayingXI
+                ? 'Playing XI unlocks after trading closes'
+                : 'Waiting for the host to open Playing XI'}</h2>
             <p>{playingXIReady
               ? 'Select your players, batting order, captain, vice-captain, and wicketkeeper.'
-              : hasOpenTradingWindow
-                ? 'The Playing XI option will appear here automatically after the host closes the trading window.'
-                : pendingOffers.length
+              : !tradingReadyForPlayingXI && hasOpenTradingWindow
+                ? 'The host can pause trading here before opening Playing XI selection.'
+                : !tradingReadyForPlayingXI && pendingOffers.length
                   ? `Resolve the ${pendingOffers.length} pending trade offer${pendingOffers.length === 1 ? '' : 's'} to unlock Playing XI selection.`
-                  : 'The Playing XI option will appear here as soon as the room is ready for selection.'}</p>
+                  : tradingReadyForPlayingXI
+                    ? 'Trading is ready. The host will open team selection when everyone is ready.'
+                    : 'The host can open team selection after trading has ended.'}</p>
           </div>
+          {tradingReadyForPlayingXI && !roomData.playingXIUnlocked && roomData.room.host_id === user?.id && <button
+            type="button"
+            className="button button-primary"
+            disabled={saving}
+            onClick={() => void runAction(async () => { await unlockRoomPlayingXI(roomData.room.id) })}
+          >{saving ? 'Opening…' : 'Build Playing XI'} <ArrowRight size={15} /></button>}
           {playingXIReady && !embedded && <Link className="button button-primary" to={`/rooms/${roomId}/playing-xi`}>
             Build Playing XI <ArrowRight size={15} />
           </Link>}
         </section>}
-
-        {playingXIReady && embedded && <PlayingXI embedded />}
 
         {roomData.auctionComplete && !embedded && <section className="panel trading-xi-callout trading-ai-callout">
           <div>
@@ -350,13 +376,13 @@ export default function Trades({ roomId: fixedRoomId, embedded = false }: Trades
         </section>}
 
         {roomData.room.host_id === user?.id && <section className="panel trading-host-panel">
-          <div className="trading-section-heading"><div><span className="eyebrow">HOST CONTROLS</span><h2>Manage trading window</h2></div><ShieldAlert size={18} /></div>
+          <div className="trading-section-heading"><div><span className="eyebrow">HOST CONTROLS</span><h2>Pause or resume trading</h2></div><ShieldAlert size={18} /></div>
           <div className="trading-host-controls">
-            <label className="trading-toggle"><input type="checkbox" checked={roomData.room.trading_enabled} disabled={saving} onChange={event => void runAction(async () => { await configureRoomTrading(roomData.room.id, event.target.checked, duration) })} /><span>Allow trading</span></label>
-            <label className="trading-duration"><span>Window duration</span><span><input type="number" min={5} max={1440} step={5} value={duration} onChange={event => setDuration(Number(event.target.value))} /><small>minutes</small></span></label>
-            {activeWindow
-              ? <button className="button button-secondary" disabled={saving} onClick={() => void runAction(async () => { await manageTradingWindow(roomData.room.id, 'close') })}>Close trading</button>
-              : <button className="button button-primary" disabled={saving || !roomData.auctionComplete || !roomData.room.trading_enabled || duration < 5 || duration > 1440} onClick={() => void runAction(async () => { await configureRoomTrading(roomData.room.id, true, duration); await manageTradingWindow(roomData.room.id, 'open', duration) })}>Open trading</button>}
+            <label className="trading-toggle"><input type="checkbox" checked={roomData.room.trading_enabled} disabled={saving || roomData.playingXIUnlocked} onChange={event => void runAction(async () => { await configureRoomTrading(roomData.room.id, event.target.checked, duration) })} /><span>Allow trading</span></label>
+            <label className="trading-duration"><span>Window duration</span><span><input type="number" min={5} max={1440} step={5} value={duration} disabled={roomData.playingXIUnlocked} onChange={event => setDuration(Number(event.target.value))} /><small>minutes</small></span></label>
+            {hasOpenTradingWindow
+              ? <button className="button button-secondary" disabled={saving || roomData.playingXIUnlocked} onClick={() => void runAction(async () => { await manageTradingWindow(roomData.room.id, 'close') })}>Pause trading</button>
+              : <button className="button button-primary" disabled={saving || roomData.playingXIUnlocked || !roomData.auctionComplete || !roomData.room.trading_enabled || duration < 5 || duration > 1440} onClick={() => void runAction(async () => { await configureRoomTrading(roomData.room.id, true, duration); await manageTradingWindow(roomData.room.id, 'open', duration) })}>{roomData.windows.length ? 'Resume trading' : 'Start trading'}</button>}
           </div>
           {!roomData.auctionComplete && <small className="trading-muted">The auction must finish and at least two teams must be in the room.</small>}
           <details className="trading-host-tools">

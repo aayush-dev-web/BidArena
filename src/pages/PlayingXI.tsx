@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Clock3, Crown, LockKeyhole, Save, Sparkles, UserRound, UsersRound } from 'lucide-react'
 import { Alert, Button } from '../components/UI'
 import { PageLoading } from '../components/Layout'
@@ -64,6 +64,7 @@ export default function PlayingXI({ embedded = false }: { embedded?: boolean }) 
     const db = supabase
     const channel = db.channel(`playing-xi-${id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'playing_xi_submissions', filter: `room_id=eq.${id}` }, () => void load())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'auction_state', filter: `room_id=eq.${id}` }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trading_windows', filter: `room_id=eq.${id}` }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trade_proposals', filter: `room_id=eq.${id}` }, () => void load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'room_team_judgments', filter: `room_id=eq.${id}` }, () => void load())
@@ -214,6 +215,7 @@ export default function PlayingXI({ embedded = false }: { embedded?: boolean }) 
   }
   if (loading && !data) return <PageLoading label="Loading Playing XI selection..." />
   if (!data) return <div className="narrow-page"><Alert>{error || 'Room not found or you do not have access.'}</Alert><Link className="back-link" to="/teams"><ArrowLeft size={15} /> My teams</Link></div>
+  if (!data.playingXIUnlocked) return <Navigate to={`/rooms/${id}/auction`} replace />
 
   return (
     <div className={`page-stack xi-page${embedded ? ' xi-embedded' : ''}`}>

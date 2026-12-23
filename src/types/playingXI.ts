@@ -148,6 +148,7 @@ export type RoomTeamJudgment = {
 
 export type PlayingXIData = {
   room: { id: string; room_name: string; host_id: string; match_format: MatchFormat; status: string; max_squad_size: number; trading_enabled: boolean }
+  playingXIUnlocked: boolean
   teams: Array<{ id: string; room_id: string; owner_id: string; team_name: string; logo_url: string | null; owner?: { full_name: string } | null }>
   authorizedTeamIds: string[]
   selectedTeam: { id: string; room_id: string; owner_id: string; team_name: string; logo_url: string | null; owner?: { full_name: string } | null } | null

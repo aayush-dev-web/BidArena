@@ -41,7 +41,7 @@ export async function loadTradingRoom(roomId: string, userId: string): Promise<T
     db.from('auction_rooms')
       .select('id,room_name,room_code,host_id,match_format,status,min_squad_size,max_squad_size,trading_enabled,trading_duration_minutes')
       .eq('id', roomId).single(),
-    db.from('auction_state').select('status').eq('room_id', roomId).maybeSingle(),
+    db.from('auction_state').select('status,playing_xi_unlocked').eq('room_id', roomId).maybeSingle(),
     db.from('auction_players').select('status').eq('room_id', roomId),
     db.from('teams')
       .select('id,room_id,owner_id,team_name,logo_url')
@@ -118,6 +118,7 @@ export async function loadTradingRoom(roomId: string, userId: string): Promise<T
       && auctionResult.data?.status === 'completed'
       && (auctionPlayersResult.data?.length ?? 0) > 0
       && auctionPlayersResult.data?.every(player => ['sold', 'unsold', 'removed'].includes(player.status)) === true,
+    playingXIUnlocked: auctionResult.data?.playing_xi_unlocked === true,
     teams: (teamsResult.data ?? []) as TradingTeam[],
     authorizedTeamIds: [
       ...(teamsResult.data ?? []).filter(team => team.owner_id === userId).map(team => team.id),
@@ -173,6 +174,11 @@ export async function manageTradingWindow(roomId: string, action: 'open' | 'clos
     p_action: action,
     p_duration_minutes: durationMinutes ?? null,
   })
+  if (error) throw error
+}
+
+export async function unlockRoomPlayingXI(roomId: string): Promise<void> {
+  const { error } = await client().rpc('unlock_room_playing_xi', { p_room_id: roomId })
   if (error) throw error
 }
 

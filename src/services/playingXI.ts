@@ -33,7 +33,7 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
     db.from('team_analysis')
       .select('*,team:teams!team_analysis_team_id_fkey(id,team_name,logo_url,owner:profiles!teams_owner_id_fkey(full_name))')
       .eq('room_id', roomId).eq('match_format', roomResult.data.match_format).order('overall_score', { ascending: false }),
-    db.from('auction_state').select('status').eq('room_id', roomId).maybeSingle(),
+    db.from('auction_state').select('status,playing_xi_unlocked').eq('room_id', roomId).maybeSingle(),
     db.from('auction_players').select('status').eq('room_id', roomId),
     db.from('trading_windows').select('id,status').eq('room_id', roomId),
     db.from('trade_proposals').select('id').eq('room_id', roomId).eq('status', 'pending').limit(1),
@@ -146,6 +146,7 @@ export async function loadPlayingXI(roomId: string, userId: string, preferredTea
 
   return {
     room: roomResult.data,
+    playingXIUnlocked: auctionStateResult.data?.playing_xi_unlocked === true,
     teams,
     authorizedTeamIds,
     selectedTeam,
