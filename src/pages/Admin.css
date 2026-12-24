@@ -1329,3 +1329,606 @@
   .admin-activity-row { grid-template-columns: 26px minmax(0, 1fr); }
   .admin-activity-row time { display: none; }
 }
+
+.admin-shell.admin-shell {
+  color: #23344b;
+  background:
+    radial-gradient(ellipse at 86% 0, #dff3e5 0, transparent 34%),
+    #f3f7f4;
+}
+
+.admin-shell .admin-sidebar {
+  z-index: 4;
+  gap: 20px;
+  padding: 20px 14px 16px;
+  border-right-color: #dce8df;
+  background: #fff;
+  box-shadow: 4px 0 24px #1f3b2b08;
+}
+
+.admin-shell .admin-brand {
+  color: #52657a;
+}
+
+.admin-shell .admin-brand img {
+  width: 145px;
+}
+
+.admin-shell .admin-sidebar nav {
+  gap: 5px;
+}
+
+.admin-shell .admin-sidebar nav a {
+  min-height: 42px;
+  border-radius: 9px;
+  color: #52617a;
+  font-size: 11px;
+}
+
+.admin-shell .admin-sidebar nav a:hover {
+  color: #075c2b;
+  background: #f3f8f4;
+}
+
+.admin-shell .admin-sidebar nav a.is-active {
+  border-color: #c6e5ce;
+  color: #075c2b;
+  background: #edf8ef;
+  box-shadow: inset 3px 0 #087c34;
+}
+
+.admin-shell .admin-sidebar-promo {
+  border-color: #d4e9d8;
+  color: #173c26;
+  background: linear-gradient(145deg, #f1faf3, #fff);
+}
+
+.admin-shell .admin-sidebar-promo svg {
+  color: #087c34;
+}
+
+.admin-shell .admin-sidebar-promo span {
+  color: #52617a;
+}
+
+.admin-shell .admin-topbar {
+  border-bottom-color: #e0e9e2;
+  background: #ffffffeb;
+  box-shadow: 0 2px 12px #1f3b2b06;
+}
+
+.admin-shell .admin-search {
+  border-color: #dce5df;
+  color: #64748b;
+  background: #f7faf8;
+}
+
+.admin-shell .admin-search:focus-within {
+  border-color: #79b98a;
+}
+
+.admin-shell .admin-search input,
+.admin-shell .admin-topbar-user strong {
+  color: #24334e;
+}
+
+.admin-shell .admin-search input::placeholder,
+.admin-shell .admin-topbar-user small {
+  color: #64748b;
+}
+
+.admin-shell .admin-avatar {
+  border-color: #bde3c5;
+  color: #075c2b;
+  background: #eff9f1;
+}
+
+.admin-shell .admin-topbar-user button,
+.admin-shell .admin-icon-button {
+  border-color: #dce5df;
+  color: #52617a;
+  background: #f7faf8;
+}
+
+.admin-shell .admin-topbar-user button:hover,
+.admin-shell .admin-icon-button:hover {
+  color: #075c2b;
+  background: #edf8ef;
+}
+
+.admin-shell .admin-main {
+  max-width: 1680px;
+  padding: 28px clamp(16px, 2.8vw, 42px) 36px;
+}
+
+.admin-shell .admin-page-heading {
+  align-items: center;
+  margin-bottom: 22px;
+  padding: 20px 22px;
+  border: 1px solid #dce8df;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #fff, #f4faf5);
+  box-shadow: 0 5px 20px #1f3b2b08;
+}
+
+.admin-shell .admin-page-heading h1 {
+  color: #172a3f;
+  font-size: clamp(24px, 3vw, 34px);
+}
+
+.admin-shell .admin-page-heading h1 span {
+  color: #087c34;
+}
+
+.admin-shell .admin-page-heading p {
+  color: #52617a;
+  font-size: 12px;
+}
+
+.admin-shell .admin-stat-grid {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-shell .admin-stat-card,
+.admin-shell .admin-card,
+.admin-shell .admin-feedback-card,
+.admin-shell .admin-analytics-card,
+.admin-shell .admin-quick-actions,
+.admin-shell .admin-recent-card,
+.admin-shell .admin-table-card,
+.admin-shell .admin-player-usage-card {
+  border-color: #dce8df;
+  border-radius: 14px;
+  color: #24334e;
+  background: #fff;
+  box-shadow: 0 5px 20px #1f3b2b08;
+}
+
+.admin-shell .admin-stat-card {
+  min-height: 104px;
+  padding: 14px;
+}
+
+.admin-shell .admin-stat-card > span {
+  border-radius: 11px;
+  color: #087c34;
+  background: #edf8ef;
+}
+
+.admin-shell .admin-stat-1 > span,
+.admin-shell .admin-stat-4 > span,
+.admin-shell .admin-stat-5 > span,
+.admin-shell .admin-stat-2 > span,
+.admin-shell .admin-stat-3 > span {
+  color: #087c34;
+  background: #edf8ef;
+}
+
+.admin-shell .admin-stat-card small {
+  color: #64748b;
+  font-size: 10px;
+}
+
+.admin-shell .admin-stat-card strong {
+  color: #172a3f;
+  font-size: 23px;
+}
+
+.admin-shell .admin-card {
+  padding: 18px;
+}
+
+.admin-shell .admin-card-heading h2 {
+  color: #172a3f;
+  font-size: 17px;
+}
+
+.admin-shell .admin-card-heading p {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.admin-shell .admin-card-heading > svg {
+  color: #087c34;
+}
+
+.admin-shell .admin-chart {
+  border-bottom-color: #dce5df;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 34px, #e8eee9 35px, transparent 36px);
+}
+
+.admin-shell .admin-chart-day small,
+.admin-shell .admin-chart-legend {
+  color: #64748b;
+}
+
+.admin-shell .admin-chart-bars i {
+  background: linear-gradient(0deg, #168140, #7ec98d);
+  box-shadow: none;
+}
+
+.admin-shell .admin-chart-bars b {
+  background: linear-gradient(0deg, #2583b6, #70c4e8);
+}
+
+.admin-shell .admin-quick-grid a {
+  border-color: #dce8df;
+  border-radius: 11px;
+  color: #087c34;
+  background: #f8fbf8;
+}
+
+.admin-shell .admin-quick-grid a:nth-child(3n + 2),
+.admin-shell .admin-quick-grid a:nth-child(3n) {
+  color: #087c34;
+}
+
+.admin-shell .admin-quick-grid a:hover {
+  border-color: #a7d4b1;
+  background: #eff9f1;
+}
+
+.admin-shell .admin-quick-grid strong {
+  color: #34425e;
+  font-size: 9px;
+}
+
+.admin-shell .admin-activity-row {
+  border-top-color: #e8eee9;
+}
+
+.admin-shell .admin-activity-row strong {
+  color: #24334e;
+}
+
+.admin-shell .admin-activity-row small,
+.admin-shell .admin-activity-row time {
+  color: #64748b;
+}
+
+.admin-shell .admin-activity-icon {
+  color: #946200;
+  background: #fff5d8;
+}
+
+.admin-shell .admin-activity-icon.is-blue {
+  color: #17668e;
+  background: #e9f6fc;
+}
+
+.admin-shell .admin-table-scroll {
+  border-color: #dce5df;
+  border-radius: 10px;
+}
+
+.admin-shell .admin-table-scroll th {
+  color: #40516b;
+  background: #f2f7f3;
+}
+
+.admin-shell .admin-table-scroll td {
+  border-top-color: #e8eee9;
+  color: #34425e;
+}
+
+.admin-shell .admin-table-scroll tr:hover td {
+  background: #f5faf6;
+}
+
+.admin-shell .admin-table-subtext {
+  color: #64748b;
+}
+
+.admin-shell .admin-row-actions button {
+  border-color: #cfe4d3;
+  color: #075c2b;
+  background: #f2faf3;
+}
+
+.admin-shell .admin-row-actions button:hover:not(:disabled) {
+  background: #e5f5e8;
+}
+
+.admin-shell .admin-row-actions button.is-danger,
+.admin-shell .admin-icon-button.is-danger {
+  border-color: #f0caca;
+  color: #a32929;
+  background: #fff5f5;
+}
+
+.admin-shell .admin-host-assignment select,
+.admin-shell .admin-user-create-form input,
+.admin-shell .admin-player-form input,
+.admin-shell .admin-player-form select,
+.admin-shell .admin-entity-form input,
+.admin-shell .admin-entity-form select,
+.admin-shell .admin-preset-form input,
+.admin-shell .admin-duration-select select,
+.admin-shell .admin-announcement-form input,
+.admin-shell .admin-announcement-form textarea,
+.admin-shell .admin-reply-form textarea,
+.admin-shell .admin-reply-status select {
+  border-color: #cbd9ce;
+  color: #24334e;
+  background: #fff;
+  color-scheme: light;
+}
+
+.admin-shell .admin-user-create-form label,
+.admin-shell .admin-player-form label,
+.admin-shell .admin-entity-form label,
+.admin-shell .admin-preset-form label,
+.admin-shell .admin-announcement-form label,
+.admin-shell .admin-reply-form label {
+  color: #40516b;
+}
+
+.admin-shell .admin-form-help,
+.admin-shell .admin-duration-select,
+.admin-shell .admin-preset-selection-summary,
+.admin-shell .admin-preset-list small {
+  color: #64748b;
+}
+
+.admin-shell .admin-preset-list strong,
+.admin-shell .admin-preset-selection-summary strong {
+  color: #24334e;
+}
+
+.admin-shell .admin-player-usage-summary > span {
+  border-color: #dce8df;
+  background: #f7faf8;
+}
+
+.admin-shell .admin-player-usage-summary small,
+.admin-shell .admin-player-usage-row small {
+  color: #64748b;
+}
+
+.admin-shell .admin-player-usage-summary strong,
+.admin-shell .admin-player-usage-columns h3,
+.admin-shell .admin-player-usage-row strong {
+  color: #24334e;
+}
+
+.admin-shell .admin-player-usage-columns h3 {
+  background: #fff;
+}
+
+.admin-shell .admin-player-usage-row {
+  border-top-color: #e8eee9;
+}
+
+.admin-shell .admin-player-usage-photo {
+  color: #087c34;
+  background: #edf8ef;
+}
+
+.admin-shell .admin-status-pill,
+.admin-shell .admin-feedback-category {
+  border-color: #e0e8e2;
+  color: #40516b;
+  background: #f6f9f7;
+}
+
+.admin-shell .admin-status-pill.is-active,
+.admin-shell .admin-status-pill.is-replied {
+  color: #075c2b;
+  background: #eaf7ed;
+}
+
+.admin-shell .admin-status-pill.is-suspended,
+.admin-shell .admin-status-pill.is-open {
+  color: #80590c;
+  background: #fff6df;
+}
+
+.admin-shell .admin-status-pill.is-banned {
+  color: #a32929;
+  background: #fff0f0;
+}
+
+.admin-shell .admin-feedback-card.is-open {
+  border-left-color: #e6b849;
+}
+
+.admin-shell .admin-feedback-card.is-replied {
+  border-left-color: #3e9a58;
+}
+
+.admin-shell .admin-feedback-card.is-closed {
+  border-left-color: #94a3b8;
+}
+
+.admin-shell .admin-feedback-card > header time,
+.admin-shell .admin-feedback-user strong,
+.admin-shell .admin-feedback-message {
+  color: #34425e;
+}
+
+.admin-shell .admin-feedback-user a,
+.admin-shell .admin-inline-toggle {
+  color: #087c34;
+}
+
+.admin-shell .admin-feedback-existing-reply {
+  border-left-color: #5da8c8;
+  background: #eff8fc;
+}
+
+.admin-shell .admin-feedback-existing-reply strong {
+  color: #245c74;
+}
+
+.admin-shell .admin-feedback-existing-reply p {
+  color: #34425e;
+}
+
+.admin-shell .admin-footer {
+  color: #64748b;
+}
+
+.admin-shell .admin-footer svg {
+  color: #087c34;
+}
+
+.admin-account-security {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 18px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e3ebe5;
+}
+
+.admin-account-security h3 {
+  margin: 5px 0;
+  color: #172a3f;
+  font: 750 16px var(--heading);
+}
+
+.admin-account-security p {
+  margin: 0;
+  color: #52617a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.admin-password-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
+}
+
+.admin-password-form label {
+  display: grid;
+  gap: 5px;
+  color: #40516b;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.admin-password-form label:first-child {
+  grid-column: 1 / -1;
+}
+
+.admin-password-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #cbd9ce;
+  border-radius: 8px;
+  color: #24334e;
+  background: #fff;
+  color-scheme: light;
+  font: inherit;
+}
+
+.admin-password-form > .button {
+  justify-self: start;
+}
+
+.admin-password-feedback {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.admin-password-feedback.is-error {
+  color: #a32929;
+}
+
+.admin-password-feedback.is-success {
+  color: #087c34;
+}
+
+@media (max-width: 760px) {
+  .admin-shell.admin-shell {
+    background:
+      radial-gradient(ellipse at 90% 0, #e2f3e7 0, transparent 32%),
+      #f3f7f4;
+  }
+
+  .admin-shell .admin-sidebar {
+    border-top-color: #dce8df;
+    background: #ffffffed;
+    box-shadow: 0 -4px 18px #1f3b2b0d;
+  }
+
+  .admin-shell .admin-sidebar nav a {
+    color: #52617a;
+  }
+
+  .admin-shell .admin-sidebar nav a.is-active {
+    border-color: #c6e5ce;
+    color: #075c2b;
+    background: #edf8ef;
+    box-shadow: none;
+  }
+
+  .admin-shell .admin-main {
+    padding: 14px 12px calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .admin-shell .admin-topbar {
+    gap: 10px;
+    background: #ffffffed;
+  }
+
+  .admin-shell .admin-page-heading {
+    align-items: flex-start;
+    padding: 15px;
+    border-radius: 13px;
+  }
+
+  .admin-shell .admin-stat-grid {
+    gap: 8px;
+  }
+
+  .admin-shell .admin-stat-card {
+    border-radius: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-shell .admin-page-heading {
+    flex-direction: column;
+  }
+
+  .admin-shell .admin-page-heading > .button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .admin-shell .admin-card {
+    padding: 14px;
+  }
+
+  .admin-shell .admin-content-grid {
+    gap: 10px;
+  }
+
+  .admin-shell .admin-account-security {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .admin-shell .admin-password-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-shell .admin-password-form label:first-child,
+  .admin-shell .admin-password-feedback {
+    grid-column: auto;
+  }
+
+  .admin-shell .admin-password-form > .button {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -10,6 +10,7 @@ import { Alert, Button } from '../components/UI'
 import { PageLoading } from '../components/Layout'
 import { useAuth } from '../context/AuthContext'
 import { readableError } from '../lib/utils'
+import { supabase } from '../lib/supabase'
 import { getLocalPlayerPhoto } from '../services/playerPhotos'
 import {
   assignAdminAuctionHost, createAdminAuction, createAdminPlayerPreset, createAdminTeam, deleteAdminAnnouncement, deleteAdminAuction,
@@ -344,7 +345,7 @@ export default function AdminDashboard() {
               </article>)}</div>
             </section>}
             {section === 'health' && <HealthPanel data={data} />}
-            {section === 'settings' && <SettingsPanel data={data} />}
+            {section === 'settings' && <SettingsPanel data={data} email={user?.email ?? ''} />}
           </>
         )}
         <footer className="admin-footer"><ShieldCheck size={14} /> Admin actions are authenticated and recorded · Signed in as {user?.email}</footer>
@@ -925,8 +926,8 @@ function DataTable({
     if (!id || !onDelete) return
     const label = String(row.room_name ?? row.team_name ?? 'this record')
     const warning = section === 'auctions'
-      ? `Permanently delete auction "${label}" and ALL teams, players, bids, purchases, trades, messages, votes, and analysis in this room? This cannot be undone.`
-      : `Permanently delete team "${label}" and all linked bids, purchases, trades, Playing XI data, and team messages? Sold players in the live room return to unsold. This cannot be undone.`
+      ? `Permanently delete auction "${label}" and ALL teams, players, bids, purchases, trades, messages, votes, and analysis in this room? This is allowed even while the auction is active and cannot be undone.`
+      : `Permanently delete team "${label}" and all linked bids, purchases, trades, Playing XI data, and team messages? This is allowed at any time; sold players in an active room return to unsold. This cannot be undone.`
     if (window.confirm(warning)) void onDelete(id)
   }
   const openHostAssignment = async (row: AdminRecord) => {
@@ -1047,8 +1048,14 @@ function HealthPanel({ data }: { data: unknown }) {
   </section>
 }
 
-function SettingsPanel({ data }: { data: unknown }) {
+function SettingsPanel({ data, email }: { data: unknown; email: string }) {
   const settings = data as Record<string, unknown> | null
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordBusy, setPasswordBusy] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordSuccess, setPasswordSuccess] = useState('')
   const items: Array<[string, unknown]> = [
     ['Administrator account', settings?.admin_email],
     ['Authentication', settings?.auth_provider],
@@ -1057,10 +1064,59 @@ function SettingsPanel({ data }: { data: unknown }) {
     ['Service key in browser', settings?.service_role_key_exposed_to_browser],
     ['Password stored in app', settings?.password_stored_in_app],
   ]
+
+  const changePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setPasswordError('')
+    setPasswordSuccess('')
+    if (!supabase || !email) {
+      setPasswordError('Password changes are unavailable because the authenticated account could not be verified.')
+      return
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('Use a new password with at least 8 characters.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('The new passwords do not match.')
+      return
+    }
+    if (currentPassword === newPassword) {
+      setPasswordError('Choose a new password different from your current password.')
+      return
+    }
+
+    setPasswordBusy(true)
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: currentPassword })
+      if (signInError) throw signInError
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
+      if (updateError) throw updateError
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setPasswordSuccess('Your administrator password has been updated.')
+    } catch (reason) {
+      setPasswordError(readableError(reason))
+    } finally {
+      setPasswordBusy(false)
+    }
+  }
+
   return <section className="admin-card">
     <div className="admin-card-heading"><div><span className="eyebrow">SECURITY & CONFIGURATION</span><h2>Platform settings</h2><p>Security posture and enabled admin features.</p></div><Settings size={19} /></div>
     <div className="admin-settings-list">{items.map(([label, value]) => <div key={label}><span>{label}</span><strong className={value === false ? 'is-good' : ''}>{display(value)}</strong></div>)}</div>
-    <div className="admin-note">Admin account passwords are managed only through Supabase Auth. Change or reset the password in Supabase; it is never stored in this app.</div>
+    <div className="admin-account-security">
+      <div><span className="eyebrow">ADMIN ACCOUNT</span><h3>Change password</h3><p>Re-enter your current password to confirm your identity. Passwords are sent directly to Supabase Auth and are never stored in BidArena.</p></div>
+      <form className="admin-password-form" onSubmit={event => void changePassword(event)}>
+        <label>Current password<input type="password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" minLength={8} required /></label>
+        <label>New password<input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" minLength={8} required /></label>
+        <label>Confirm new password<input type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} required /></label>
+        {passwordError && <p className="admin-password-feedback is-error" role="alert">{passwordError}</p>}
+        {passwordSuccess && <p className="admin-password-feedback is-success" role="status">{passwordSuccess}</p>}
+        <Button type="submit" loading={passwordBusy} disabled={passwordBusy || !currentPassword || !newPassword || !confirmPassword}><ShieldCheck size={14} />Update password</Button>
+      </form>
+    </div>
   </section>
 }
 
